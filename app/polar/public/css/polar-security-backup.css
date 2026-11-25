@@ -1,0 +1,90 @@
+/* POLAR Admin — Keamanan & Backup */
+.polar-security-page{padding-bottom:28px;color:#10283f}
+.polar-security-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:9px 0 21px;border-bottom:1px solid #e7ebf2;margin-bottom:22px}
+.polar-security-kicker{display:inline-block;color:#078c81;font-size:10px;font-weight:850;letter-spacing:1.15px;margin-bottom:8px}
+.polar-security-heading h1{font-size:30px;line-height:1.15;letter-spacing:-.9px;margin:0 0 7px;color:#071b31;font-weight:850}
+.polar-security-heading p{margin:0;color:#667386;font-size:14px;line-height:1.5}
+.polar-security-refresh,.polar-security-create-button,.polar-security-download{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;cursor:pointer;font:inherit;font-weight:800;transition:.18s ease}
+.polar-security-refresh{padding:11px 15px;border:1px solid #dce5f1;background:#fff;color:#17334d;border-radius:10px;font-size:12px;white-space:nowrap}
+.polar-security-refresh:hover{background:#f2f6fc;border-color:#c4d2e5}
+.polar-security-refresh:disabled,.polar-security-create-button:disabled{opacity:.65;cursor:wait}
+.polar-security-alert{display:flex;align-items:center;gap:10px;padding:12px 15px;border-radius:11px;font-size:12px;font-weight:700;margin:-5px 0 16px}
+.polar-security-alert.success{background:#e0f8f2;border:1px solid #bcece1;color:#08766c}
+.polar-security-alert.danger{background:#fff0ee;border:1px solid #ffd3cd;color:#a33328}
+.polar-security-hero{display:flex;align-items:center;gap:18px;padding:22px 25px;border-radius:17px;background:linear-gradient(110deg,#102b45 0%,#163e58 64%,#126a69 100%);color:#fff;box-shadow:0 9px 24px rgba(14,42,66,.12);margin-bottom:17px;min-height:132px}
+.polar-security-hero-icon{width:62px;height:62px;border-radius:17px;background:rgba(255,255,255,.12);color:#91f3e5;display:grid;place-items:center;flex:none}
+.polar-security-hero-copy{min-width:0;flex:1}
+.polar-security-hero-label{font-size:9px;letter-spacing:1.1px;font-weight:850;color:#9cebe1}
+.polar-security-hero h2{font-size:20px;letter-spacing:-.4px;margin:5px 0 5px;font-weight:800}
+.polar-security-hero p{font-size:11px;line-height:1.5;color:#d5e5ec;margin:0;max-width:650px}
+.polar-security-hero-meta{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right}
+.polar-security-env{padding:6px 10px;border-radius:7px;background:rgba(156,235,225,.15);border:1px solid rgba(156,235,225,.28);color:#b7fff1;font-size:10px;font-weight:850;letter-spacing:.7px}
+.polar-security-hero-meta small{font-size:10px;color:#d2e1e8}
+.polar-security-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.polar-security-metric{display:flex;align-items:center;gap:13px;padding:17px 16px;background:#fff;border:1px solid #e9eef5;border-radius:14px;box-shadow:0 2px 5px rgba(12,31,52,.025);min-width:0}
+.polar-security-metric-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:12px;flex:none}
+.polar-security-metric-icon.navy{background:#e7eef7;color:#183a58}.polar-security-metric-icon.teal{background:#dff8f2;color:#078477}.polar-security-metric-icon.blue{background:#e9f0ff;color:#3a68a8}.polar-security-metric-icon.amber{background:#fff2df;color:#a56b20}
+.polar-security-metric>div{display:flex;flex-direction:column;min-width:0;gap:3px}
+.polar-security-metric small{font-size:10px;font-weight:750;color:#7a8795}
+.polar-security-metric strong{font-size:20px;letter-spacing:-.45px;color:#10283f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.polar-security-metric strong.polar-security-date{font-size:16px}
+.polar-security-metric em{font-size:9px;color:#9aa4b1;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.polar-security-main-grid{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:17px;margin-bottom:17px;align-items:stretch}
+.polar-security-card{background:#fff;border:1px solid #e9eef5;border-radius:15px;box-shadow:0 2px 5px rgba(12,31,52,.025);min-width:0}
+.polar-security-backup-card,.polar-security-check-card{padding:21px}
+.polar-security-card-heading{display:flex;align-items:center;gap:12px;margin-bottom:19px}
+.polar-security-card-icon{width:42px;height:42px;border-radius:12px;background:#e8eff9;color:#173957;display:grid;place-items:center;flex:none}
+.polar-security-card-icon.teal{background:#def8f2;color:#078477}
+.polar-security-card-heading h2{font-size:16px;letter-spacing:-.25px;margin:0 0 4px;color:#112b43}
+.polar-security-card-heading p{margin:0;color:#8290a0;font-size:10px;line-height:1.45}
+.polar-security-backup-illustration{display:flex;align-items:center;gap:15px;padding:18px;background:#f2f7fd;border:1px solid #e4edf7;border-radius:12px;margin-bottom:15px}
+.polar-security-database-stack{height:58px;width:58px;border-radius:14px;background:#14354f;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px;flex:none}
+.polar-security-database-stack span{height:8px;border:1.5px solid #9deee1;border-radius:50%;position:relative}
+.polar-security-database-stack span:not(:first-child){margin-top:-2px}
+.polar-security-backup-illustration>div:last-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.polar-security-backup-illustration strong{font-size:13px;color:#18334b}
+.polar-security-backup-illustration small{font-size:10px;color:#7a8897;line-height:1.5}
+.polar-security-backup-details{display:flex;flex-direction:column;gap:0;margin-bottom:17px}
+.polar-security-backup-details>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eff2f6;font-size:10px}
+.polar-security-backup-details span{color:#8290a0}
+.polar-security-backup-details b{color:#334b61;text-align:right;font-weight:750}
+.polar-security-create-button{width:100%;min-height:45px;border-radius:10px;background:#0a857c;color:white;font-size:12px;box-shadow:0 5px 12px rgba(8,133,124,.14)}
+.polar-security-create-button:hover{background:#076e68;transform:translateY(-1px)}
+.polar-security-note{display:flex;gap:7px;align-items:flex-start;color:#8693a2;font-size:9px;line-height:1.5;margin:11px 0 0}
+.polar-security-note svg{color:#7490a9;flex:none;margin-top:1px}
+.polar-security-check-list{display:flex;flex-direction:column}
+.polar-security-check-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #eff2f6}
+.polar-security-check-row:first-child{border-top:0;padding-top:0}
+.polar-security-check-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.polar-security-check-icon.success{background:#e1f8f2;color:#087d71}.polar-security-check-icon.warning{background:#fff3e1;color:#a5671d}.polar-security-check-icon.danger{background:#ffebe8;color:#b23c32}.polar-security-check-icon.info{background:#eaf1fc;color:#476c9b}
+.polar-security-check-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.polar-security-check-copy strong{font-size:11px;color:#273f54}
+.polar-security-check-copy small{font-size:9px;color:#8793a1;line-height:1.4}
+.polar-security-check-copy em{font-size:9px;color:#607286;font-style:normal;overflow-wrap:anywhere}
+.polar-security-check-badge{font-size:9px;font-weight:850;padding:5px 7px;border-radius:20px;white-space:nowrap;flex:none}
+.polar-security-check-badge.success{background:#dff7f0;color:#08796e}.polar-security-check-badge.warning{background:#fff1dc;color:#9a631d}.polar-security-check-badge.danger{background:#ffebe8;color:#aa382e}.polar-security-check-badge.info{background:#e8f0fc;color:#4c6f9d}
+.polar-security-auto-backup{margin-top:13px;padding:12px;border-radius:11px;background:#f5f8fc;border:1px solid #e9eef5;display:flex;align-items:center;gap:9px}
+.polar-security-auto-icon{width:33px;height:33px;border-radius:9px;display:grid;place-items:center;background:#fff0dc;color:#9e671e;flex:none}
+.polar-security-auto-backup>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.polar-security-auto-backup strong{font-size:10px;color:#344c62}.polar-security-auto-backup small{font-size:9px;color:#8994a1;line-height:1.4}
+.polar-security-history-card{padding:20px 21px;margin-bottom:16px}
+.polar-security-history-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+.polar-security-history-heading h2{display:flex;align-items:center;gap:9px;font-size:16px;margin:0 0 4px;color:#132e46}.polar-security-history-heading h2 svg{color:#0a887e}
+.polar-security-history-heading p{font-size:10px;color:#8290a0;margin:0}
+.polar-security-count{background:#e3f8f3;color:#08796e;font-weight:850;font-size:10px;padding:6px 9px;border-radius:20px;white-space:nowrap}
+.polar-security-history-table-wrap{overflow-x:auto}
+.polar-security-history-table{width:100%;border-collapse:collapse;min-width:690px}
+.polar-security-history-table th{background:#f1f5fb;padding:12px 13px;text-align:left;font-size:9px;color:#758295;letter-spacing:.45px;text-transform:uppercase;white-space:nowrap}
+.polar-security-history-table td{padding:13px;border-bottom:1px solid #edf1f6;color:#526376;font-size:10px;white-space:nowrap}
+.polar-security-history-table tr:last-child td{border-bottom:0}
+.polar-security-file{display:flex;align-items:center;gap:8px;min-width:0;color:#173953}.polar-security-file svg{color:#0a8b80;flex:none}.polar-security-file b{font-size:10px;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.polar-security-format{display:inline-flex;padding:5px 7px;background:#eaf0fb;color:#486992;border-radius:6px;font-size:9px;font-weight:800}
+.polar-security-download{background:#e4f8f2;color:#087a70;padding:7px 10px;border-radius:7px;font-size:10px}
+.polar-security-download:hover{background:#c9f1e7}
+.polar-security-empty{padding:35px 16px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:#8a96a5}
+.polar-security-empty>span{width:46px;height:46px;border-radius:50%;background:#eff4fa;color:#66809b;display:grid;place-items:center;margin-bottom:3px}
+.polar-security-empty strong{font-size:12px;color:#344c62}.polar-security-empty p{font-size:10px;margin:0;max-width:420px;line-height:1.5}
+.polar-security-guidance{display:flex;gap:10px;padding:14px 16px;border:1px solid #dfeaf5;background:#f0f6fc;border-radius:12px;color:#61758b}
+.polar-security-guidance>span{color:#5a7c9d;flex:none;margin-top:1px}.polar-security-guidance strong{font-size:10px;color:#36516c}.polar-security-guidance p{font-size:9px;line-height:1.55;margin:4px 0 0}
+@media(max-width:1180px){.polar-security-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.polar-security-main-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.polar-security-heading{align-items:flex-start;flex-direction:column}.polar-security-heading h1{font-size:25px}.polar-security-hero{align-items:flex-start;flex-wrap:wrap;padding:18px}.polar-security-hero-meta{width:100%;align-items:flex-start;text-align:left;padding-left:80px}.polar-security-metrics{grid-template-columns:1fr 1fr;gap:9px}.polar-security-metric{padding:12px 10px;gap:9px}.polar-security-metric-icon{width:36px;height:36px}.polar-security-metric strong{font-size:16px}.polar-security-metric em{font-size:8px}.polar-security-backup-card,.polar-security-check-card,.polar-security-history-card{padding:15px}.polar-security-check-row{align-items:flex-start;flex-wrap:wrap}.polar-security-check-badge{margin-left:44px}.polar-security-auto-backup{align-items:flex-start;flex-wrap:wrap}.polar-security-auto-backup .polar-security-check-badge{margin-left:42px}}

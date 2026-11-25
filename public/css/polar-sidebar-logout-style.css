@@ -1,0 +1,118 @@
+/* POLAR shared sidebar logout — visual-only override for all four stakeholder portals. */
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] {
+    box-sizing: border-box !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 8px 0 14px !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+}
+
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout form {
+    box-sizing: border-box !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout button,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] button,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout__button {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 9px !important;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    border: 1px solid #f1cbd1 !important;
+    border-radius: 11px !important;
+    background: #fff1f3 !important;
+    color: #b42335 !important;
+    box-shadow: 0 2px 7px rgba(153, 27, 48, .055) !important;
+    cursor: pointer !important;
+    font-family: inherit !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    line-height: 1 !important;
+    letter-spacing: .01em !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    transition: background-color .16s ease, border-color .16s ease,
+        color .16s ease, box-shadow .16s ease, transform .16s ease !important;
+}
+
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout button:hover,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] button:hover,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout__button:hover {
+    border-color: #e9aab5 !important;
+    background: #ffe3e8 !important;
+    color: #941b2b !important;
+    box-shadow: 0 3px 10px rgba(153, 27, 48, .10) !important;
+}
+
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout button:active,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] button:active {
+    transform: translateY(1px) !important;
+    box-shadow: none !important;
+}
+
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout button:focus-visible,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] button:focus-visible {
+    outline: 3px solid rgba(180, 35, 53, .20) !important;
+    outline-offset: 2px !important;
+}
+
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout button svg,
+:is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] button svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    flex: 0 0 16px !important;
+    color: currentColor !important;
+    stroke: currentColor !important;
+}
+
+/* Desktop alignment: match each sidebar's inner content width. */
+.admin-sidebar > .polar-sidebar-logout { margin: 8px 16px 14px !important; width: calc(100% - 32px) !important; }
+.admin-sidebar > form[action*="logout"] { margin: 8px 16px 14px !important; width: calc(100% - 32px) !important; }
+.student-sidebar > .polar-sidebar-logout,
+.client-sidebar > .polar-sidebar-logout,
+.company-sidebar > .polar-sidebar-logout { align-self: stretch !important; }
+
+/* Compact navigation: logout sits as a full-width action at the bottom of the opened menu. */
+@media (max-width: 900px) {
+    .polar-mobile-menu-panel > .polar-sidebar-logout,
+    .polar-mobile-menu-panel > form[action*="logout"] {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 10px 0 0 !important;
+        border-top: 1px solid #edf1f5 !important;
+    }
+
+    .polar-mobile-menu-panel .polar-sidebar-logout button,
+    .polar-mobile-menu-panel form[action*="logout"] button {
+        width: 100% !important;
+        min-height: 44px !important;
+        height: 44px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) .polar-sidebar-logout button,
+    :is(.admin-sidebar, .student-sidebar, .client-sidebar, .company-sidebar) form[action*="logout"] button {
+        transition: none !important;
+    }
+}

@@ -1,0 +1,155 @@
+-- POLAR Project detail/revision/archive additions. Run in polar_db via phpMyAdmin.
+-- Additive only; no existing table/row is deleted or reset.
+
+CREATE TABLE IF NOT EXISTS `order_project_metadata` (
+  `id_order` BIGINT NOT NULL,
+  `project_code` VARCHAR(30) NULL,
+  `project_channel` VARCHAR(40) NULL,
+  `client_pic_name` VARCHAR(150) NULL,
+  `client_pic_position` VARCHAR(120) NULL,
+  `client_organization` VARCHAR(150) NULL,
+  `project_summary` TEXT NULL,
+  `escrow_provider` VARCHAR(80) NULL,
+  `escrow_bank_name` VARCHAR(80) NULL,
+  `escrow_status` VARCHAR(30) NULL,
+  `escrow_amount` DECIMAL(14,2) NULL,
+  `escrow_percent` DECIMAL(5,2) NULL,
+  `escrow_locked_at` TIMESTAMP NULL,
+  `escrow_released_at` TIMESTAMP NULL,
+  `payout_bank_name` VARCHAR(80) NULL,
+  `payout_account_masked` VARCHAR(60) NULL,
+  `payout_account_name` VARCHAR(120) NULL,
+  `bap_number` VARCHAR(100) NULL,
+  `bap_status` VARCHAR(30) NULL,
+  `bap_issued_at` TIMESTAMP NULL,
+  `platform_fee_amount` DECIMAL(14,2) NULL,
+  `platform_fee_label` VARCHAR(100) NULL,
+  `subsidy_amount` DECIMAL(14,2) NULL,
+  `tax_amount` DECIMAL(14,2) NULL,
+  `tax_label` VARCHAR(100) NULL,
+  `net_amount` DECIMAL(14,2) NULL,
+  `conversion_course_code` VARCHAR(40) NULL,
+  `conversion_course_title` VARCHAR(180) NULL,
+  `conversion_credits` TINYINT UNSIGNED NULL,
+  `conversion_semester` VARCHAR(80) NULL,
+  `conversion_grade` VARCHAR(20) NULL,
+  `academic_status` VARCHAR(40) NULL,
+  `supervisor_name` VARCHAR(150) NULL,
+  `supervisor_note` TEXT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_order`),
+  CONSTRAINT `fk_order_project_metadata_order` FOREIGN KEY (`id_order`) REFERENCES `orders` (`id_order`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_revision_requests` (
+  `id_revision` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_order` BIGINT NOT NULL,
+  `revision_number` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `revision_limit` TINYINT UNSIGNED NOT NULL DEFAULT 3,
+  `review_phase` VARCHAR(80) NULL,
+  `request_title` VARCHAR(180) NOT NULL,
+  `requested_by_name` VARCHAR(150) NULL,
+  `requested_by_role` VARCHAR(100) NULL,
+  `feedback_text` TEXT NOT NULL,
+  `compliance_label` VARCHAR(150) NULL,
+  `requested_at` TIMESTAMP NULL,
+  `deadline_at` TIMESTAMP NULL,
+  `status` VARCHAR(30) NOT NULL DEFAULT 'OPEN',
+  `submitted_at` TIMESTAMP NULL,
+  `reviewed_at` TIMESTAMP NULL,
+  `reviewer_note` TEXT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_revision`),
+  KEY `idx_order_revision_order_status` (`id_order`, `status`),
+  CONSTRAINT `fk_order_revision_order` FOREIGN KEY (`id_order`) REFERENCES `orders` (`id_order`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_revision_checklist` (
+  `id_revision_item` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_revision` BIGINT NOT NULL,
+  `item_title` VARCHAR(220) NOT NULL,
+  `description` TEXT NULL,
+  `endpoint_label` VARCHAR(160) NULL,
+  `module_label` VARCHAR(120) NULL,
+  `priority` VARCHAR(30) NULL,
+  `status` VARCHAR(24) NOT NULL DEFAULT 'OPEN',
+  `resolved_note` TEXT NULL,
+  `verified_by` VARCHAR(150) NULL,
+  `verified_at` TIMESTAMP NULL,
+  `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_revision_item`),
+  KEY `idx_revision_checklist_revision` (`id_revision`),
+  CONSTRAINT `fk_revision_checklist_revision` FOREIGN KEY (`id_revision`) REFERENCES `order_revision_requests` (`id_revision`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_deliverable_submissions` (
+  `id_submission` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_order` BIGINT NOT NULL,
+  `version_number` SMALLINT UNSIGNED NOT NULL,
+  `submission_title` VARCHAR(180) NULL,
+  `submission_status` VARCHAR(30) NOT NULL DEFAULT 'SUBMITTED',
+  `repository_url` VARCHAR(255) NULL,
+  `repository_branch` VARCHAR(160) NULL,
+  `commit_hash` VARCHAR(100) NULL,
+  `postman_url` VARCHAR(255) NULL,
+  `student_note` TEXT NULL,
+  `reviewer_note` TEXT NULL,
+  `submitted_at` TIMESTAMP NULL,
+  `reviewed_at` TIMESTAMP NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_submission`),
+  UNIQUE KEY `uq_order_submission_version` (`id_order`, `version_number`),
+  CONSTRAINT `fk_order_submission_order` FOREIGN KEY (`id_order`) REFERENCES `orders` (`id_order`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_deliverable_files` (
+  `id_deliverable_file` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_submission` BIGINT NOT NULL,
+  `file_label` VARCHAR(120) NULL,
+  `file_name` VARCHAR(180) NOT NULL,
+  `file_path` VARCHAR(255) NULL,
+  `mime_type` VARCHAR(120) NULL,
+  `file_size_bytes` BIGINT UNSIGNED NULL,
+  `checksum_sha256` VARCHAR(64) NULL,
+  `verification_status` VARCHAR(30) NULL,
+  `uploaded_at` TIMESTAMP NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_deliverable_file`),
+  KEY `idx_deliverable_files_submission` (`id_submission`),
+  CONSTRAINT `fk_deliverable_files_submission` FOREIGN KEY (`id_submission`) REFERENCES `order_deliverable_submissions` (`id_submission`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_completion_rubrics` (
+  `id_rubric` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_order` BIGINT NOT NULL,
+  `criterion_name` VARCHAR(140) NOT NULL,
+  `score_percent` DECIMAL(5,2) NOT NULL DEFAULT 0,
+  `grade_label` VARCHAR(30) NULL,
+  `notes` TEXT NULL,
+  `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id_rubric`),
+  KEY `idx_order_completion_rubrics_order` (`id_order`),
+  CONSTRAINT `fk_order_completion_rubrics_order` FOREIGN KEY (`id_order`) REFERENCES `orders` (`id_order`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `order_completion_documents` (
+  `id_completion_document` BIGINT NOT NULL AUTO_INCREMENT,
+  `id_order` BIGINT NOT NULL,
+  `document_type` VARCHAR(40) NOT NULL,
+  `document_name` VARCHAR(180) NOT NULL,
+  `document_number` VARCHAR(100) NULL,
+  `file_path` VARCHAR(255) NULL,
+  `verification_status` VARCHAR(30) NULL,
+  `signed_by_one` VARCHAR(150) NULL,
+  `signed_by_two` VARCHAR(150) NULL,
+  `issued_at` TIMESTAMP NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_completion_document`),
+  KEY `idx_completion_docs_order` (`id_order`),
+  CONSTRAINT `fk_completion_docs_order` FOREIGN KEY (`id_order`) REFERENCES `orders` (`id_order`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

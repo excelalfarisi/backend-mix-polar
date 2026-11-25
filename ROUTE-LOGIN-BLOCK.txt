@@ -1,0 +1,5 @@
+Tambahkan satu baris berikut di routes/web.php setelah seluruh statement `use` dan setelah menghapus definisi route lama /login, /login/*, /admin/login:
+
+require __DIR__.'/portal-login.php';
+
+Jangan menghapus route register, OTP, password recovery, Google OAuth, logout, Midtrans, atau route portal.

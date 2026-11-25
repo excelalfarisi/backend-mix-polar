@@ -1,0 +1,128 @@
+/* Shared inbox-first messaging flow for POLAR roles. */
+.messages-db-shell.polar-message-stage{display:block!important;width:100%;height:min(780px,calc(100dvh - 170px));min-height:520px;overflow:hidden;border:1px solid #e4eaf2;border-radius:17px;background:#fff;box-shadow:0 5px 20px rgba(16,45,70,.045)}
+.messages-db-shell.polar-message-stage .conversation-panel,.messages-db-shell.polar-message-stage .chat-panel{width:100%;height:100%;min-width:0;min-height:0;max-height:none;border:0;border-radius:0}
+.messages-db-shell.polar-message-stage.is-inbox .conversation-panel{display:flex;flex-direction:column;overflow:hidden}
+.messages-db-shell.polar-message-stage.is-inbox .chat-panel,.messages-db-shell.polar-message-stage.is-thread .conversation-panel{display:none!important}
+.messages-db-shell.polar-message-stage.is-thread .chat-panel{display:flex!important;flex-direction:column;overflow:hidden}
+.messages-db-shell.polar-message-stage.is-inbox .conversation-list,.messages-db-shell.polar-message-stage.is-thread .chat-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+.messages-back-button,.admin-messenger-back{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;padding:0;border:1px solid #e0e8f2;border-radius:11px;background:#f4f8ff;color:#173b58;font-size:24px;line-height:1;cursor:pointer}
+.messages-back-button:hover,.admin-messenger-back:hover{background:#e8f1ff}
+.messages-db-shell.polar-message-stage .chat-header,.messages-db-shell.polar-message-stage .chat-security-banner,.messages-db-shell.polar-message-stage .messages-db-footer,.messages-db-shell.polar-message-stage .chat-composer{flex:0 0 auto}
+
+/* Contact search result rows open a conversation immediately. */
+.new-message-modal .new-contact-result,.client-modal .new-contact-result{width:100%;min-width:0;display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid #e3eaf3;border-radius:12px;background:#fff;color:#19384f;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.new-message-modal .new-contact-result:hover,.client-modal .new-contact-result:hover{border-color:#9dc8d9;background:#f0faf9;transform:translateY(-1px)}
+.new-contact-result-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:#123650;color:#fff;font-size:11px;font-weight:800}
+.new-contact-result-copy{flex:1 1 auto;min-width:0}.new-contact-result-arrow{flex:0 0 auto;color:#8293a7;font-size:24px;line-height:1}
+.new-message-modal .new-contact-results,.client-modal .new-contact-results{max-height:min(48vh,390px)}
+
+/* Client layout uses a separate component design. */
+.polar-client-chat-stage .client-chat-layout{display:block!important;width:100%;height:min(780px,calc(100dvh - 176px));min-height:520px;overflow:hidden;border:1px solid #e4eaf2;border-radius:17px;background:#fff;box-shadow:0 5px 20px rgba(16,45,70,.045)}
+.polar-client-chat-stage .client-chat-list,.polar-client-chat-stage .client-chat-thread{width:100%;height:100%;min-width:0;min-height:0;max-height:none;border:0;border-radius:0}
+.polar-client-chat-stage.is-inbox .client-chat-list{display:flex;flex-direction:column;overflow:hidden}.polar-client-chat-stage.is-inbox .client-chat-thread,.polar-client-chat-stage.is-thread .client-chat-list{display:none!important}
+.polar-client-chat-stage.is-thread .client-chat-thread{display:flex!important;flex-direction:column;overflow:hidden}
+.polar-client-chat-stage.is-inbox .client-chat-contact-list,.polar-client-chat-stage.is-thread .client-chat-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+.polar-client-chat-stage .client-chat-thread-head,.polar-client-chat-stage .client-chat-compose{flex:0 0 auto}
+.polar-client-chat-stage .client-chat-back{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #dfe8f2;border-radius:11px;background:#f1f6ff;color:#173b58;cursor:pointer}
+
+/* Admin inbox and full messaging thread. */
+.admin-messenger-stage{width:100%;height:min(790px,calc(100dvh - 180px));min-height:520px;overflow:hidden;border:1px solid #e1e9f2;border-radius:18px;background:#fff;box-shadow:0 7px 24px rgba(11,39,62,.055);color:#132f46}
+.admin-messenger-inbox,.admin-messenger-thread{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0}
+.admin-messenger-inbox-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 26px 17px;border-bottom:1px solid #e8edf4}
+.admin-messenger-eyebrow{color:#258075;font-size:10px;font-weight:850;letter-spacing:.85px}
+.admin-messenger-inbox-heading h1{margin:5px 0 4px;color:#0d2d46;font-size:24px;font-weight:820;letter-spacing:-.6px}
+.admin-messenger-inbox-heading p{margin:0;color:#718095;font-size:12px}
+.admin-messenger-compose,.admin-messenger-send{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border:0;border-radius:11px;background:#123650;color:#fff;font-size:12px;font-weight:750;cursor:pointer}
+.admin-messenger-compose span{font-size:18px;line-height:1}
+.admin-messenger-search-row{display:flex;align-items:center;gap:14px;padding:16px 24px 12px}
+.admin-messenger-search{min-width:0;min-height:44px;flex:1 1 auto;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid #e0e8f2;border-radius:12px;background:#f4f7fd;color:#8494a8}
+.admin-messenger-search:focus-within{border-color:#93b6d4;background:#fff;box-shadow:0 0 0 3px rgba(53,115,165,.09)}
+.admin-messenger-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#19364e;font:inherit;font-size:12px}
+.admin-messenger-search input::placeholder{color:#8b9bb0}.admin-messenger-search button{border:0;background:transparent;color:#8091a6;font-size:20px;cursor:pointer}
+.admin-messenger-unread{flex:0 0 auto;color:#718198;font-size:11px}
+.admin-messenger-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 14px 15px}
+.admin-messenger-contact{width:100%;min-width:0;display:flex;align-items:center;gap:13px;padding:14px 12px;border:0;border-bottom:1px solid #edf1f6;background:#fff;color:#15344c;text-align:left;cursor:pointer;transition:background .15s}
+.admin-messenger-contact:hover{background:#f5f9ff}
+.admin-messenger-avatar{width:47px;height:47px;flex:0 0 47px;display:grid;place-items:center;border-radius:14px;background:#123650;color:#fff;font-size:12px;font-weight:850}
+.admin-messenger-contact-copy{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
+.admin-messenger-contact-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-messenger-contact-top strong{overflow:hidden;color:#17364d;font-size:13px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.admin-messenger-contact-top time{flex:0 0 auto;color:#8b9aae;font-size:10px}
+.admin-messenger-contact-copy small{overflow:hidden;color:#258078;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.admin-messenger-contact-copy em{overflow:hidden;color:#708097;font-size:11px;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
+.admin-messenger-unread-badge{min-width:22px;height:22px;flex:0 0 auto;display:grid;place-items:center;padding:0 6px;border-radius:99px;background:#ddf8f2;color:#087f73;font-size:10px}
+.admin-messenger-chevron{flex:0 0 auto;color:#9baabe;font-size:25px}
+.admin-messenger-empty,.admin-messenger-unavailable{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:270px;padding:32px;color:#73849a;text-align:center}
+.admin-messenger-empty>span,.admin-messenger-unavailable>span{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:#eef5ff;color:#173d5a;font-size:25px}
+.admin-messenger-empty strong,.admin-messenger-unavailable h2{margin:0;color:#18364e;font-size:15px}
+.admin-messenger-empty p,.admin-messenger-unavailable p{max-width:420px;margin:0;font-size:12px;line-height:1.5}
+.admin-messenger-empty button{margin-top:6px;border:0;background:transparent;color:#167b78;font-size:12px;font-weight:750;cursor:pointer}
+.admin-messenger-thread-header{min-height:76px;flex:0 0 auto;display:flex;align-items:center;gap:13px;padding:12px 19px;border-bottom:1px solid #e8edf3;background:#fff}
+.admin-messenger-avatar-large{width:43px;height:43px;flex-basis:43px;border-radius:13px}
+.admin-messenger-thread-title{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
+.admin-messenger-thread-title strong{overflow:hidden;color:#12334d;font-size:14px;font-weight:820;text-overflow:ellipsis;white-space:nowrap}
+.admin-messenger-thread-title small{overflow:hidden;color:#78889d;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.admin-messenger-secure{display:inline-flex;align-items:center;gap:6px;color:#238477;font-size:10px;white-space:nowrap}
+.admin-messenger-thread-notice{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 17px;background:#f1f8ff;color:#3c718e;font-size:10px}
+.admin-messenger-history{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:16px;overflow-y:auto;padding:20px clamp(14px,4vw,42px);background:#f8faff}
+.admin-messenger-message{max-width:min(82%,760px);display:flex;align-items:flex-end;gap:9px}.admin-messenger-message.mine{align-self:flex-end;flex-direction:row-reverse}
+.admin-messenger-message-avatar{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:#dfeafa;color:#193c58;font-size:9px;font-weight:850}
+.admin-messenger-message-avatar.mine-avatar{background:#143a57;color:#fff}
+.admin-messenger-message-body{min-width:0;display:flex;flex-direction:column;gap:5px}
+.admin-messenger-message-body>small{color:#8593a7;font-size:10px}
+.admin-messenger-message.mine .admin-messenger-message-body>small,.admin-messenger-message.mine .admin-messenger-read{text-align:right}
+.admin-messenger-bubble{overflow-wrap:anywhere;padding:11px 14px;border:1px solid #e1e9f1;border-radius:13px 13px 13px 2px;background:#fff;color:#223d53;font-size:13px;line-height:1.55}
+.admin-messenger-message.mine .admin-messenger-bubble{border-color:#143a57;border-radius:13px 13px 2px 13px;background:#143a57;color:#fff}
+.admin-messenger-read{color:#8292a5;font-size:9px}
+.admin-messenger-attachment{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #dce7f4;border-radius:9px;background:#edf4ff;color:#1b4968;font-size:11px;font-weight:700}
+.admin-messenger-history-empty{align-self:center;margin:auto;color:#8795a8;font-size:12px;text-align:center}
+.admin-messenger-composer{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:11px 15px;border-top:1px solid #e8edf3;background:#fff}
+.admin-messenger-attach{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;color:#6e8096;cursor:pointer}
+.admin-messenger-attach:hover{background:#eff5ff}
+.admin-messenger-compose-input{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
+.admin-messenger-compose-input input{width:100%;min-width:0;min-height:42px;padding:9px 13px;border:1px solid #e0e8f2;border-radius:12px;outline:0;background:#f4f8ff;color:#15364f;font:inherit;font-size:12px}
+.admin-messenger-compose-input input:focus{border-color:#8fb2d0;background:#fff}
+.admin-messenger-compose-input small,.admin-messenger-compose-input span{color:#71839a;font-size:10px}.admin-messenger-compose-input .admin-messenger-error{color:#bc3540}
+.admin-messenger-modal-backdrop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:rgba(8,27,44,.45);backdrop-filter:blur(4px)}
+.admin-messenger-modal{width:min(510px,100%);max-height:min(84dvh,680px);display:flex;flex-direction:column;gap:14px;overflow:hidden;padding:20px;border:1px solid #e3ebf3;border-radius:18px;background:#fff;box-shadow:0 22px 70px rgba(10,33,54,.22)}
+.admin-messenger-modal>header{display:flex;align-items:center;justify-content:space-between;gap:15px}.admin-messenger-modal h2{margin:0;color:#14354e;font-size:18px}.admin-messenger-modal p{margin:4px 0 0;color:#7b8a9c;font-size:11px}
+.admin-messenger-modal>header>button{width:32px;height:32px;border:0;border-radius:9px;background:#f1f5fb;color:#60748a;font-size:21px;cursor:pointer}
+.admin-messenger-modal-search{flex:0 0 auto}.admin-messenger-contact-results{min-height:80px;overflow-y:auto}
+.admin-messenger-contact-results .admin-messenger-contact{margin-bottom:7px;border:1px solid #eaf0f6;border-radius:12px}.admin-messenger-contact-results .admin-messenger-contact:hover{border-color:#a8c8d9;background:#f2faf9}
+
+@media(max-width:760px){
+ .messages-db-shell.polar-message-stage,.polar-client-chat-stage .client-chat-layout,.admin-messenger-stage{height:calc(100dvh - 184px);min-height:420px;border-radius:13px}
+ .messages-db-shell.polar-message-stage .conversation-heading{height:auto;min-height:62px;padding:12px 14px}.messages-db-shell.polar-message-stage .conversation-search{margin:10px 12px}
+ .messages-db-shell.polar-message-stage .conversation-filters{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}.messages-db-shell.polar-message-stage .conversation-filters button{flex:0 0 auto}
+ .messages-db-shell.polar-message-stage .conversation-item{min-height:76px}.messages-db-shell.polar-message-stage .chat-header{min-height:66px;gap:9px;padding:9px 10px}
+ .messages-db-shell.polar-message-stage .chat-header-copy{flex:1 1 auto}.messages-db-shell.polar-message-stage .chat-header-copy strong{font-size:13px}.messages-db-shell.polar-message-stage .chat-tools{gap:3px}.messages-db-shell.polar-message-stage .chat-tools button{padding:5px}
+ .chat-security-banner{min-height:34px;height:auto;padding:7px 10px;align-items:flex-start;flex-direction:column;gap:3px}.messages-db-shell.polar-message-stage .chat-messages{padding:12px 10px 18px}
+ .messages-db-shell.polar-message-stage .chat-message-row,.messages-db-shell.polar-message-stage .chat-message-row.mine{max-width:96%}.messages-db-shell.polar-message-stage .chat-composer{gap:5px;padding:8px}
+ .messages-db-shell.polar-message-stage .chat-composer input[type=text]{min-height:40px;padding:9px;font-size:12px}.messages-db-shell.polar-message-stage .chat-composer .button{padding:9px 10px}.messages-db-shell.polar-message-stage .messages-db-footer{padding:0 9px 8px}
+ .polar-client-chat-stage .client-chat-list-head{min-height:60px;padding:12px 14px}.polar-client-chat-stage .client-chat-search{margin:10px 12px}
+ .polar-client-chat-stage .client-chat-category-tabs{flex-wrap:nowrap;overflow-x:auto;padding:0 12px 10px;scrollbar-width:thin}.polar-client-chat-stage .client-chat-category-tabs button{flex:0 0 auto}
+ .polar-client-chat-stage .client-chat-contact-list{max-height:none}.polar-client-chat-stage .client-chat-contact{min-height:72px;padding:10px 12px}
+ .polar-client-chat-stage .client-chat-thread-head{min-height:65px;gap:8px;padding:9px}.polar-client-chat-stage .client-chat-partner-heading{min-width:0;flex:1 1 auto}.polar-client-chat-stage .client-chat-partner-heading strong{font-size:13px}
+ .polar-client-chat-stage .client-chat-partner-heading>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.polar-client-chat-stage .client-chat-thread-tools{gap:3px}
+ .polar-client-chat-stage .client-chat-security-bar{flex-wrap:wrap;gap:4px 9px;padding:8px 10px;font-size:9px}.polar-client-chat-stage .client-chat-messages{padding:12px 9px}
+ .polar-client-chat-stage .client-chat-message-row{max-width:96%}.polar-client-chat-stage .client-chat-compose{padding:8px}.polar-client-chat-stage .client-chat-compose-row{gap:6px}
+ .polar-client-chat-stage .client-chat-input-wrap textarea{min-height:40px;font-size:12px}.polar-client-chat-stage .client-chat-send-button{padding:9px 10px}
+ .admin-messenger-inbox-heading{align-items:flex-start;padding:17px 14px 13px}.admin-messenger-inbox-heading h1{font-size:20px}.admin-messenger-inbox-heading p{max-width:260px;font-size:10px;line-height:1.4}
+ .admin-messenger-compose{min-height:38px;padding:8px 10px;font-size:10px;white-space:nowrap}.admin-messenger-search-row{align-items:flex-start;flex-direction:column;gap:7px;padding:12px}
+ .admin-messenger-search{width:100%;min-height:41px}.admin-messenger-unread{font-size:10px}.admin-messenger-list{padding:0 8px 10px}
+ .admin-messenger-contact{gap:9px;padding:11px 8px}.admin-messenger-avatar{width:41px;height:41px;flex-basis:41px;border-radius:12px}
+ .admin-messenger-contact-top strong{font-size:11px}.admin-messenger-contact-copy small{font-size:9px}.admin-messenger-contact-copy em{font-size:10px}
+ .admin-messenger-thread-header{min-height:66px;gap:8px;padding:9px}.admin-messenger-thread-title strong{font-size:12px}.admin-messenger-thread-title small{font-size:9px}.admin-messenger-secure{display:none}
+ .admin-messenger-thread-notice{align-items:flex-start;padding:8px 10px;font-size:9px}.admin-messenger-history{gap:12px;padding:13px 9px}
+ .admin-messenger-message{max-width:96%;gap:6px}.admin-messenger-message-avatar{width:27px;height:27px;flex-basis:27px;font-size:8px}
+ .admin-messenger-message-body>small{font-size:9px}.admin-messenger-bubble{padding:9px 11px;font-size:12px}.admin-messenger-composer{gap:5px;padding:8px}
+ .admin-messenger-attach{width:32px;height:38px;flex-basis:32px}.admin-messenger-compose-input input{min-height:40px;padding:8px 10px;font-size:11px}
+ .admin-messenger-send{min-height:40px;gap:5px;padding:8px 10px;font-size:10px}
+}
+@media(max-width:420px){
+ .messages-back-button,.polar-client-chat-stage .client-chat-back,.admin-messenger-back{width:34px;height:34px;flex-basis:34px}
+ .messages-db-shell.polar-message-stage .chat-tools button{padding:3px}.polar-client-chat-stage .client-chat-thread-tools button{padding:5px}
+ .admin-messenger-inbox-heading{gap:8px}.admin-messenger-inbox-heading h1{font-size:18px}
+ .admin-messenger-compose{width:38px;height:38px;gap:0;padding:0;font-size:0}.admin-messenger-compose span{font-size:23px}
+ .admin-messenger-send span{display:none}.admin-messenger-send{width:40px;padding:0}
+}

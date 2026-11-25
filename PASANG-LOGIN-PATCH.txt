@@ -1,0 +1,75 @@
+POLAR — UNIFIED STAKEHOLDER LOGIN + SEPARATE ADMIN LOGIN
+Patch untuk proyek Laravel 13
+
+TUJUAN
+- Mahasiswa, Klien, dan Perusahaan menggunakan SATU template halaman login yang sama.
+- Di halaman stakeholder, pengguna memilih tab Mahasiswa / Klien / Perusahaan.
+- Form tetap mengirim ke endpoint khusus sesuai role; role tidak dipercayakan pada hidden input.
+- Admin menggunakan halaman login terpisah di /admin/login.
+- Tampilan role-selection lama tidak lagi menjadi layar login utama; /login langsung membuka form bersama dengan tab role.
+- Route names lama tetap dipertahankan agar tautan registrasi, navigasi, dan portal yang sudah ada tidak putus.
+
+HASIL ROUTE
+GET  /login                 -> shared stakeholder login (default tab Mahasiswa)
+GET  /login/mahasiswa       -> shared stakeholder login (tab Mahasiswa)
+GET  /login/klien           -> shared stakeholder login (tab Klien)
+GET  /login/perusahaan      -> shared stakeholder login (tab Perusahaan)
+POST /login/mahasiswa       -> autentikasi role STUDENT
+POST /login/klien           -> autentikasi role CLIENT
+POST /login/perusahaan      -> autentikasi role COMPANY
+GET  /admin/login           -> halaman Admin yang berbeda
+POST /admin/login           -> autentikasi role ADMIN
+
+FILE PATCH
+- app/Http/Controllers/PortalLoginController.php
+- resources/views/auth/login-stakeholder.blade.php
+- resources/views/auth/login-admin.blade.php
+- public/css/polar-auth-shared-login.css
+- public/css/polar-auth-admin-login.css
+- routes/portal-login.php
+- Apply-Portal-Login-Update.ps1
+
+YANG TIDAK DIGANTI
+- AuthController lama: tetap digunakan untuk registrasi, Google OAuth, dan logout. Metode login lama tidak lagi dipakai oleh route baru, tetapi tidak dihapus.
+- PasswordRecoveryController dan alur OTP/lupa kata sandi.
+- StudentRegistrationController dan ClientRegistrationController.
+- Middleware portal/role yang sudah dipasang di project.
+- Database, .env, Midtrans, order, transaksi, proyek, notifikasi, Admin dashboard, dan payout.
+- Tidak ada migration baru.
+
+CARA PASANG (DISARANKAN)
+1. Backup seluruh project dan database POLAR.
+2. Ekstrak isi ZIP ke root project, contoh C:\Users\ASUS\polar. Pilih Merge/Replace.
+3. Buka PowerShell dan pastikan berada di root project:
+      cd C:\Users\ASUS\polar
+4. Jalankan script integrasi route:
+      powershell -ExecutionPolicy Bypass -File .\Apply-Portal-Login-Update.ps1
+   Script membuat backup routes/web.php sebelum mengubah route login. Script hanya menghapus route login lama dan menambahkan include file route baru.
+5. Periksa routes/web.php. Pastikan ada baris:
+      require __DIR__.'/portal-login.php';
+   Baris ini harus berada setelah baris-baris `use` dan sebelum route login lama/route lain.
+6. Jalankan:
+      php artisan optimize:clear
+      php artisan route:list --name=login
+      php artisan route:list --name=admin.login
+7. Jalankan server:
+      php artisan serve --host=127.0.0.1 --port=8123
+8. Buka browser Incognito atau tekan Ctrl+Shift+R.
+
+PENTING TENTANG ROUTES/WEB.PHP
+Script menghapus hanya definisi route lama untuk /login, /login/*, dan /admin/login, kemudian memasang routes/portal-login.php. Definisi lain seharusnya tetap utuh: register mahasiswa/klien/perusahaan, OTP, lupa kata sandi, Google OAuth, logout, pembayaran klien, Midtrans webhook, dan include route portal.
+
+Jika script berhenti dengan pesan "Ditemukan hanya ... route login lama", jangan paksa. Buka routes/web.php, cari definisi Route::get/post untuk path /login, /login/mahasiswa, /login/klien, /login/perusahaan, dan /admin/login; hapus blok route login tersebut saja, lalu tambahkan:
+      require __DIR__.'/portal-login.php';
+Jangan menghapus route register, password recovery, Google OAuth, logout, Midtrans, maupun require student.php/company.php/client.php/admin.php.
+
+CEK HASIL
+- /login menampilkan satu halaman dengan tab Mahasiswa, Klien, Perusahaan.
+- Mengklik tiap tab hanya mengubah role terpilih; desain/layout tetap sama.
+- Login mahasiswa hanya menerima akun role STUDENT.
+- Login klien hanya menerima akun role CLIENT.
+- Login perusahaan hanya menerima akun role COMPANY dengan status verifikasi APPROVED.
+- /admin/login menampilkan desain Admin terpisah dan hanya menerima role ADMIN dengan profil admins.
+- Semua autentikasi dibatasi 5 percobaan per menit, session diregenerasi setelah berhasil, dan password dicek dengan Hash::check.
+
+Tidak perlu composer install, npm install, migration, atau mengubah .env untuk patch ini.

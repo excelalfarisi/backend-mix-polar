@@ -1,0 +1,131 @@
+/* POLAR Admin — hard-wrap long student portfolio content without widening cards. */
+.admin-content,
+.admin-workspace,
+.admin-shell {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.admin-student-detail {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.admin-student-detail .student-detail-panel,
+.admin-student-detail .student-detail-panel-heading,
+.admin-student-detail .student-profile-hero,
+.admin-student-detail .student-profile-main,
+.admin-student-detail .student-document-grid,
+.admin-student-detail .student-document-card,
+.admin-student-detail .student-document-copy,
+.admin-student-detail .student-document-actions,
+.admin-student-detail .student-portfolio-list,
+.admin-student-detail .student-portfolio-card,
+.admin-student-detail .student-portfolio-top,
+.admin-student-detail .student-portfolio-title,
+.admin-student-detail .student-portfolio-score,
+.admin-student-detail .student-portfolio-links {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Unbroken strings (URLs, pasted test text, hashes and long filenames) must wrap. */
+.admin-student-detail .student-portfolio-summary,
+.admin-student-detail .student-portfolio-title h3,
+.admin-student-detail .student-portfolio-title p,
+.admin-student-detail .student-portfolio-score strong,
+.admin-student-detail .student-document-copy strong,
+.admin-student-detail .student-document-copy small,
+.admin-student-detail .student-profile-main p,
+.admin-student-detail .student-profile-main small,
+.admin-student-detail .student-detail-heading p,
+.admin-student-detail .student-detail-panel-heading p,
+.admin-student-detail .student-detail-empty span,
+.admin-student-detail .student-portfolio-links a,
+.admin-student-detail .student-portfolio-links > span,
+.admin-student-detail .student-skill-chips span {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.admin-student-detail .student-portfolio-summary {
+    display: block;
+    line-height: 1.65;
+}
+
+.admin-student-detail .student-portfolio-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.admin-student-detail .student-portfolio-title {
+    flex: 1 1 250px;
+}
+
+.admin-student-detail .student-portfolio-score {
+    flex: 0 1 170px;
+    text-align: right;
+}
+
+.admin-student-detail .student-skill-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.admin-student-detail .student-skill-chips span {
+    display: inline-block;
+    flex: 0 1 auto;
+}
+
+.admin-student-detail .student-portfolio-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.admin-student-detail .student-portfolio-links a,
+.admin-student-detail .student-portfolio-links > span {
+    flex: 0 1 auto;
+}
+
+@media (max-width: 780px) {
+    .admin-student-detail .student-portfolio-score {
+        flex: 1 1 100%;
+        width: auto;
+        margin-left: 51px;
+        text-align: left;
+    }
+
+    .admin-student-detail .student-portfolio-title {
+        flex-basis: calc(100% - 55px);
+    }
+}
+
+@media (max-width: 540px) {
+    .admin-student-detail .student-portfolio-card {
+        padding: 12px;
+    }
+
+    .admin-student-detail .student-portfolio-top {
+        gap: 9px;
+    }
+
+    .admin-student-detail .student-portfolio-title {
+        flex-basis: calc(100% - 50px);
+    }
+
+    .admin-student-detail .student-portfolio-score {
+        margin-left: 49px;
+    }
+}

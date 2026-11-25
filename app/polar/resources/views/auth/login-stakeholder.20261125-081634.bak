@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f8ff">
+    <title>Masuk sebagai {{ $roleLabel }} | POLAR</title>
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-shared-login.css') }}?v=20261125-1">
+</head>
+<body class="polar-shared-login">
+<header class="pl-header">
+    <a class="pl-brand" href="{{ route('login') }}" aria-label="POLAR">
+        <span class="pl-brand-mark">✣</span>
+        <span><strong>POLAR</strong><small>POLITEKNIK NEGERI LAMPUNG</small></span>
+    </a>
+    <div class="pl-header-right">
+        <a href="mailto:tik@polinela.ac.id">Pusat Bantuan</a>
+        <a class="pl-admin-link" href="{{ route('admin.login') }}">Login Administrator <span>↗</span></a>
+    </div>
+</header>
+
+<main class="pl-main">
+    <section class="pl-hero">
+        <span class="pl-eyebrow"><i></i>{{ $heroEyebrow }}</span>
+        <h1>{{ $heroTitle }}</h1>
+        <p>{{ $heroDescription }}</p>
+        <div class="pl-benefits">
+            <div><span class="pl-benefit-icon">✓</span><span><b>Ekosistem Terintegrasi</b><small>Proyek, komunikasi, dan aktivitas dalam satu akun.</small></span></div>
+            <div><span class="pl-benefit-icon">◇</span><span><b>Aktivitas Transparan</b><small>Riwayat penawaran, pekerjaan, dan transaksi tercatat.</small></span></div>
+            <div><span class="pl-benefit-icon">⌁</span><span><b>Kolaborasi Vokasi</b><small>Terhubung dengan talenta dan mitra industri Polinela.</small></span></div>
+        </div>
+        <div class="pl-campus-note"><span>POLAR</span><p>Platform karier, proyek, dan kolaborasi vokasi<br>Politeknik Negeri Lampung.</p></div>
+    </section>
+
+    <section class="pl-card" aria-labelledby="pl-login-title">
+        <div class="pl-card-top">
+            <span class="pl-card-kicker">MASUK KE EKOSISTEM POLAR</span>
+            <span class="pl-secure"><i></i> Secure Login</span>
+        </div>
+        <h2 id="pl-login-title">Selamat datang kembali</h2>
+        <p class="pl-card-description">Pilih jenis akun, lalu masukkan email dan kata sandi yang terdaftar.</p>
+
+        <div class="pl-role-tabs" role="tablist" aria-label="Pilih jenis akun">
+            <a role="tab" aria-selected="{{ $role === 'STUDENT' ? 'true' : 'false' }}" class="{{ $role === 'STUDENT' ? 'active' : '' }}" href="{{ route('login.student') }}">Mahasiswa</a>
+            <a role="tab" aria-selected="{{ $role === 'CLIENT' ? 'true' : 'false' }}" class="{{ $role === 'CLIENT' ? 'active' : '' }}" href="{{ route('login.client') }}">Klien</a>
+            <a role="tab" aria-selected="{{ $role === 'COMPANY' ? 'true' : 'false' }}" class="{{ $role === 'COMPANY' ? 'active' : '' }}" href="{{ route('login.company') }}">Perusahaan</a>
+        </div>
+
+        <div class="pl-selected-role">
+            <span class="pl-role-symbol">{{ $role === 'STUDENT' ? 'S' : ($role === 'CLIENT' ? 'K' : 'P') }}</span>
+            <span><b>Login {{ $roleLabel }}</b><small>{{ $roleDescription }}</small></span>
+        </div>
+
+        @if (session('status'))
+            <div class="pl-alert pl-alert-success" role="status">{{ session('status') }}</div>
+        @endif
+        @if ($errors->any())
+            <div class="pl-alert pl-alert-error" role="alert">{{ $errors->first() }}</div>
+        @endif
+
+        <form method="POST" action="{{ $formAction }}" class="pl-form">
+            @csrf
+            <label for="pl-email">{{ $emailLabel }}</label>
+            <div class="pl-input-wrap">
+                <span aria-hidden="true">✉</span>
+                <input id="pl-email" type="email" name="email" value="{{ old('email') }}"
+                    placeholder="{{ $emailPlaceholder }}" autocomplete="username" maxlength="100" required autofocus>
+            </div>
+
+            <div class="pl-password-heading"><label for="pl-password">Kata sandi</label></div>
+            <div class="pl-input-wrap">
+                <span aria-hidden="true">⌑</span>
+                <input id="pl-password" type="password" name="password" placeholder="Masukkan kata sandi"
+                    autocomplete="current-password" required>
+                <button type="button" class="pl-eye" data-toggle-password aria-label="Tampilkan kata sandi">◉</button>
+            </div>
+
+            <div class="pl-form-options">
+                <label class="pl-remember"><input type="checkbox" name="remember" value="1"><span></span> Ingat saya</label>
+                @if ($showForgot)
+                    <a href="{{ route('password.request') }}">Lupa kata sandi?</a>
+                @else
+                    <a href="mailto:tik@polinela.ac.id?subject=Bantuan%20Akun%20POLAR">Butuh bantuan?</a>
+                @endif
+            </div>
+
+            <button type="submit" class="pl-submit">Masuk sebagai {{ $roleLabel }} <span>→</span></button>
+        </form>
+
+        @if ($showGoogle)
+            <div class="pl-divider"><span></span> ATAU <span></span></div>
+            <a class="pl-google" href="{{ route('google.redirect') }}"><b>G</b> Lanjutkan dengan Google</a>
+        @endif
+
+        <p class="pl-register">Belum memiliki akun? <a href="{{ $registerUrl }}">{{ $registerLabel }}</a></p>
+        <p class="pl-note">{{ $note }}</p>
+    </section>
+</main>
+
+<footer class="pl-footer">
+    <span>© {{ date('Y') }} POLAR · Politeknik Negeri Lampung</span>
+    <span>Privasi · Syarat &amp; Ketentuan · Pusat Bantuan</span>
+</footer>
+<script>
+    document.querySelector('[data-toggle-password]')?.addEventListener('click', function () {
+        const input = document.getElementById('pl-password');
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        this.textContent = visible ? '◎' : '◉';
+        this.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+    });
+</script>
+</body>
+</html>

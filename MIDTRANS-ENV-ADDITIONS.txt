@@ -1,0 +1,8 @@
+# Midtrans Snap — gunakan Sandbox selama pengembangan.
+# Ambil seluruh key dari Midtrans Dashboard dalam mode Sandbox.
+MIDTRANS_IS_PRODUCTION=false
+MIDTRANS_SERVER_KEY=YOUR_SANDBOX_SERVER_KEY
+MIDTRANS_CLIENT_KEY=YOUR_SANDBOX_CLIENT_KEY
+MIDTRANS_SIGNATURE_KEY=ISI_SIGNATURE_SECRET_KEY_SANDBOX
+# Opsional dan kosongkan kecuali sedang dalam masa rotasi Signature Secret Key.
+MIDTRANS_PREVIOUS_SIGNATURE_KEY=

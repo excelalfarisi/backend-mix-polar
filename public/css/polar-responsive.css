@@ -1,0 +1,550 @@
+/*
+ * POLAR Responsive Layer
+ * Additive overrides only. This file does not replace page components,
+ * Livewire logic, routes, or role-specific CSS.
+ */
+:root {
+    --polar-mobile-gutter: clamp(12px, 2.5vw, 24px);
+    --polar-mobile-border: #e6edf5;
+}
+
+html { max-width: 100%; overflow-x: clip; }
+body.admin-body,
+body.student-body,
+body.client-body,
+body.company-body { width: 100%; max-width: 100%; overflow-x: clip; }
+
+.admin-shell,
+.student-shell,
+.client-shell,
+.company-shell,
+.admin-workspace,
+.student-workspace,
+.client-workspace,
+.company-workspace,
+.admin-content,
+.student-content,
+.client-content,
+.company-content { min-width: 0; max-width: 100%; }
+
+.admin-content img,
+.student-content img,
+.client-content img,
+.company-content img,
+.admin-content video,
+.student-content video,
+.client-content video,
+.company-content video,
+.admin-content canvas,
+.student-content canvas,
+.client-content canvas,
+.company-content canvas { max-width: 100%; height: auto; }
+
+.admin-content input,
+.admin-content select,
+.admin-content textarea,
+.student-content input,
+.student-content select,
+.student-content textarea,
+.client-content input,
+.client-content select,
+.client-content textarea,
+.company-content input,
+.company-content select,
+.company-content textarea { max-width: 100%; }
+
+.admin-page,
+.student-page,
+.client-page,
+.company-page,
+.cp-page,
+.client-page-stack,
+.page-stack { width: 100%; min-width: 0; }
+
+/* Laptop and compact desktop: preserve the vertical navigation while giving
+   the work area room to shrink instead of forcing a horizontal page scroll. */
+@media (max-width: 1180px) {
+    .admin-sidebar { width: 226px; flex-basis: 226px; }
+    .admin-content { padding-left: 20px; padding-right: 20px; }
+    .admin-topbar { padding-left: 20px; padding-right: 20px; gap: 14px; }
+    .admin-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-dashboard-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .student-sidebar { width: 226px; }
+    .student-workspace { margin-left: 226px; }
+    .student-content { padding-left: 20px; padding-right: 20px; }
+    .student-topbar { padding-left: 20px; padding-right: 20px; }
+
+    .client-sidebar { width: 190px; flex-basis: 190px; }
+    .client-content { padding-left: 18px; padding-right: 18px; }
+    .client-topbar { padding-left: 18px; padding-right: 18px; }
+
+    .company-sidebar { width: 200px; }
+    .company-workspace { margin-left: 200px; }
+    .company-content { padding-left: 20px; padding-right: 20px; }
+    .company-topbar { padding-left: 20px; padding-right: 20px; }
+
+    .admin-stat-grid,
+    .admin-dashboard-stat-grid,
+    .student-home-stat-grid,
+    .client-stats-grid { gap: 14px; }
+
+    .admin-bottom-grid,
+    .admin-priority-columns,
+    .client-dashboard-grid,
+    .client-catalog-layout,
+    .client-notification-layout,
+    .client-account-layout { min-width: 0; }
+}
+
+/* Tablet and mobile: side navigation becomes a full-width horizontal strip.
+   All labels stay visible and can be reached by horizontal swipe; no menu item
+   is removed just to save width. */
+@media (max-width: 900px) {
+    .admin-shell,
+    .client-shell { display: block; min-height: 100vh; }
+
+    .admin-sidebar,
+    .student-sidebar,
+    .client-sidebar,
+    .company-sidebar {
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+        padding: 9px 12px 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 7px !important;
+        overflow: visible !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid var(--polar-mobile-border) !important;
+        box-shadow: 0 2px 10px rgba(18, 43, 68, .045);
+        z-index: 40 !important;
+    }
+
+    .admin-brand,
+    .brand,
+    .client-brand,
+    .company-brand {
+        width: 100%;
+        min-height: 42px;
+        height: auto !important;
+        padding: 0 2px 5px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        border-bottom: 0 !important;
+    }
+
+    .admin-brand-mark,
+    .brand-mark,
+    .client-brand-mark,
+    .company-brand-mark { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; }
+
+    .admin-brand-copy,
+    .brand-copy,
+    .client-brand-copy,
+    .company-brand-copy,
+    .client-brand > span:last-child { display: flex !important; min-width: 0; }
+
+    .admin-brand-copy strong,
+    .brand-copy strong,
+    .client-brand strong,
+    .company-brand-copy strong { font-size: 15px !important; }
+
+    .admin-brand-copy small,
+    .brand-copy small,
+    .client-brand small,
+    .company-brand-copy small { display: block !important; font-size: 9px !important; }
+
+    .admin-brand-collapse { display: none !important; }
+
+    .admin-nav,
+    .student-nav,
+    .client-nav,
+    .company-nav {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        flex: 0 0 auto !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center;
+        gap: 6px !important;
+        padding: 0 0 3px !important;
+        margin: 0 !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd8e6 transparent;
+    }
+
+    .admin-nav-group { display: contents !important; margin: 0 !important; }
+    .admin-nav-group > p { display: none !important; }
+
+    .admin-nav-link,
+    .nav-link,
+    .client-nav > a,
+    .company-nav-link {
+        width: auto !important;
+        min-width: max-content;
+        max-width: none;
+        height: 37px !important;
+        min-height: 37px;
+        flex: 0 0 auto !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 7px !important;
+        margin: 0 !important;
+        padding: 0 11px !important;
+        border-radius: 9px !important;
+        white-space: nowrap;
+        font-size: 11px !important;
+        line-height: 1.1;
+    }
+
+    .admin-nav-link svg,
+    .nav-link svg,
+    .client-nav > a svg,
+    .company-nav-link svg { width: 16px; height: 16px; flex: 0 0 16px; }
+
+    .admin-nav-link span,
+    .nav-link span:not(.nav-count),
+    .client-nav a span,
+    .company-nav-link span { display: inline !important; }
+
+    .admin-nav-count,
+    .nav-count { position: static !important; min-width: 18px; width: auto; height: 18px; margin: 0 0 0 2px !important; font-size: 9px; }
+
+    .admin-sidebar-profile,
+    .student-profile-mini,
+    .client-sidebar-profile,
+    .company-sidebar-profile,
+    .client-sidebar-escrow { display: none !important; }
+
+    .admin-workspace,
+    .student-workspace,
+    .client-workspace,
+    .company-workspace {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .admin-topbar,
+    .student-topbar,
+    .client-topbar,
+    .company-topbar {
+        position: sticky;
+        top: 0;
+        width: 100%;
+        min-width: 0;
+        height: 58px !important;
+        min-height: 58px;
+        padding: 0 14px !important;
+        gap: 10px !important;
+        z-index: 30;
+    }
+
+    .admin-content,
+    .student-content,
+    .client-content,
+    .company-content {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 17px 14px 28px !important;
+    }
+
+    .admin-footer,
+    .client-footer {
+        width: 100%;
+        padding: 14px;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .admin-global-search,
+    .global-search,
+    .client-search,
+    .company-search {
+        width: auto !important;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    .admin-top-actions,
+    .topbar-actions,
+    .client-top-actions,
+    .company-top-actions { flex: 0 0 auto; gap: 9px !important; }
+
+    .admin-top-user,
+    .topbar-user,
+    .client-user,
+    .company-user-button { flex: 0 0 auto; }
+
+    .admin-global-search input,
+    .global-search input,
+    .client-search input,
+    .company-search input { width: 100%; min-width: 0; font-size: 12px; }
+
+    .admin-global-search kbd,
+    .global-search kbd { display: none !important; }
+
+    .admin-page,
+    .cp-page { width: 100%; max-width: 100%; min-width: 0; }
+
+    .admin-page-heading,
+    .admin-section-heading,
+    .admin-panel-heading { flex-wrap: wrap; }
+
+    .admin-stat-grid,
+    .admin-dashboard-stat-grid,
+    .admin-bottom-grid,
+    .admin-priority-columns,
+    .admin-security-grid,
+    .student-home-stat-grid,
+    .client-dashboard-grid,
+    .client-catalog-layout,
+    .client-notification-layout,
+    .client-account-layout,
+    .company-dashboard-grid,
+    .company-stats-grid,
+    .cp-profile-columns,
+    .cp-security-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .student-content .messages-shell,
+    .client-content .client-chat-layout { max-width: 100%; }
+}
+
+/* Phone layouts */
+@media (max-width: 640px) {
+    .admin-topbar,
+    .student-topbar,
+    .client-topbar,
+    .company-topbar { height: 54px !important; min-height: 54px; padding: 0 10px !important; }
+
+    .admin-global-search,
+    .global-search,
+    .client-search,
+    .company-search { height: 38px !important; min-height: 38px; padding-left: 9px !important; padding-right: 9px !important; gap: 7px !important; }
+
+    .admin-global-search input,
+    .global-search input,
+    .client-search input,
+    .company-search input { font-size: 11px !important; }
+
+    .admin-top-user span:last-child { display: none !important; }
+    .admin-top-user { padding-left: 8px !important; border-left: 0 !important; }
+    .admin-user-avatar { width: 32px; height: 32px; }
+    .admin-top-actions { gap: 4px !important; }
+    .admin-icon-button { padding: 5px; }
+
+    .client-escrow-status,
+    .company-top-status,
+    .company-top-user-info { display: none !important; }
+    .topbar-actions,
+    .client-top-actions,
+    .company-top-actions { gap: 6px !important; }
+    .topbar-user,
+    .client-user,
+    .company-user-button { width: 32px !important; height: 32px !important; }
+
+    .admin-content,
+    .student-content,
+    .client-content,
+    .company-content { padding: 13px 11px 23px !important; }
+
+    .admin-breadcrumb,
+    .cp-breadcrumb { max-width: 100%; overflow-x: auto; white-space: nowrap; }
+
+    .admin-page-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+    .admin-page-heading h1 { font-size: clamp(21px, 6vw, 27px); overflow-wrap: anywhere; }
+    .admin-page-heading p { font-size: 12px; }
+    .admin-section-heading,
+    .admin-panel-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
+    .admin-section-heading h2,
+    .admin-panel-heading h2 { font-size: 17px; }
+
+    .admin-stat-grid,
+    .admin-dashboard-stat-grid,
+    .admin-bottom-grid,
+    .admin-priority-columns,
+    .admin-security-grid,
+    .student-home-stat-grid,
+    .stat-grid,
+    .job-grid,
+    .project-preview-grid,
+    .project-list-grid,
+    .account-columns,
+    .account-side-column,
+    .client-dashboard-grid,
+    .client-catalog-layout,
+    .client-notification-layout,
+    .client-account-layout,
+    .client-stats-grid,
+    .client-service-grid,
+    .client-service-grid-full,
+    .client-side-column,
+    .client-payment-methods,
+    .company-dashboard-grid,
+    .company-stats-grid,
+    .cp-profile-columns,
+    .cp-security-grid,
+    .cp-talent-grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+    .admin-stat-card,
+    .admin-dashboard-stat-card,
+    .admin-panel-card,
+    .admin-priority-card,
+    .admin-table-card { min-width: 0; padding: 14px !important; }
+
+    .admin-stat-value,
+    .admin-report-total { font-size: 30px; }
+
+    .admin-priority-card { margin-bottom: 14px; }
+    .admin-priority-column { min-width: 0; }
+    .admin-priority-row { flex-wrap: wrap; }
+    .admin-priority-copy { flex: 1 1 calc(100% - 55px); }
+    .admin-status-pill { max-width: 100%; white-space: normal; }
+
+    .welcome-row,
+    .page-heading-row,
+    .jobs-title-row,
+    .account-heading-row,
+    .client-page-heading,
+    .cp-title-row,
+    .cp-chat-title-row { align-items: flex-start !important; flex-direction: column !important; gap: 9px !important; }
+
+    .welcome-title,
+    .page-title,
+    .client-page-heading h1,
+    .cp-title-row h1,
+    .cp-chat-title-row h1 { font-size: clamp(20px, 5.8vw, 25px) !important; overflow-wrap: anywhere; }
+
+    .student-content .stat-card,
+    .client-content .client-stat-card,
+    .company-content .stat-card { min-width: 0; }
+
+    .student-content .messages-shell { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr) !important; overflow: visible; }
+    .student-content .conversation-panel { max-width: 100%; min-width: 0; max-height: 300px; border-right: 0; border-bottom: 1px solid var(--polar-mobile-border); }
+    .student-content .chat-panel { min-width: 0; min-height: 470px; }
+    .student-content .chat-message-row { max-width: 96%; }
+    .student-content .chat-composer { min-width: 0; }
+
+    .client-content .client-chat-layout { grid-template-columns: minmax(0, 1fr) !important; min-width: 0; }
+    .client-content .client-chat-list { min-width: 0; max-width: 100%; }
+    .client-content .client-chat-thread { min-width: 0; max-width: 100%; }
+    .client-content .client-messages-page { min-width: 0; max-width: 100%; }
+
+    .cp-page,
+    .admin-page,
+    .page-stack,
+    .client-page-stack { gap: 13px; }
+
+    .cp-job-filters,
+    .cp-talent-filter-panel,
+    .cp-collaborator-form,
+    .cp-account-fields-grid,
+    .client-form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+    .cp-job-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .cp-job-stat { min-width: 0; }
+
+    .admin-content table,
+    .student-content table,
+    .client-content table,
+    .company-content table {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-content .table-responsive,
+    .student-content .table-responsive,
+    .client-content .table-responsive,
+    .company-content .table-responsive,
+    .admin-content [class*="table-wrap"],
+    .student-content [class*="table-wrap"],
+    .client-content [class*="table-wrap"],
+    .company-content [class*="table-wrap"] { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    .admin-content form,
+    .student-content form,
+    .client-content form,
+    .company-content form { min-width: 0; max-width: 100%; }
+
+    .admin-content input,
+    .admin-content select,
+    .admin-content textarea,
+    .student-content input,
+    .student-content select,
+    .student-content textarea,
+    .client-content input,
+    .client-content select,
+    .client-content textarea,
+    .company-content input,
+    .company-content select,
+    .company-content textarea { min-width: 0; }
+
+    .admin-footer,
+    .client-footer { flex-direction: column; align-items: flex-start; font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+    .admin-sidebar,
+    .student-sidebar,
+    .client-sidebar,
+    .company-sidebar { padding-left: 9px !important; padding-right: 9px !important; }
+
+    .admin-nav-link,
+    .nav-link,
+    .client-nav > a,
+    .company-nav-link { height: 34px !important; min-height: 34px; padding: 0 9px !important; font-size: 10px !important; }
+
+    .admin-brand-copy strong,
+    .brand-copy strong,
+    .client-brand strong,
+    .company-brand-copy strong { font-size: 13px !important; }
+
+    .admin-content,
+    .student-content,
+    .client-content,
+    .company-content { padding-left: 9px !important; padding-right: 9px !important; }
+
+    .cp-job-stats { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Avoid fixed-width media, cards and editors becoming wider than the viewport. */
+.admin-content pre,
+.student-content pre,
+.client-content pre,
+.company-content pre,
+.admin-content code,
+.student-content code,
+.client-content code,
+.company-content code { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.admin-content .modal,
+.student-content .modal,
+.client-content .modal,
+.company-content .modal,
+.admin-content [role="dialog"],
+.student-content [role="dialog"],
+.client-content [role="dialog"],
+.company-content [role="dialog"] { max-width: calc(100vw - 24px); }

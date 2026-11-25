@@ -1,0 +1,56 @@
+
+/* POLAR Student Home — live database cards and responsive click targets. */
+.student-home-page{gap:24px}
+.student-home-welcome{align-items:flex-end}
+.student-home-eyebrow{display:block;color:#078078;font-size:10px;font-weight:850;letter-spacing:1px;margin-bottom:7px}
+.student-home-welcome .welcome-title{line-height:1.25}
+.student-home-welcome .welcome-text{max-width:700px}
+.student-home-stat-grid{align-items:stretch}
+.stat-card-link{position:relative;display:flex;flex-direction:column;min-width:0;color:inherit;text-decoration:none;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;outline-offset:3px}
+.stat-card-link:hover{transform:translateY(-3px);border-color:#c9d8e8;box-shadow:0 10px 24px rgba(16,45,71,.09)}
+.stat-card-link:focus-visible{outline:3px solid #21a99b}
+.stat-card-link .stat-card-top{margin-bottom:11px}
+.stat-card-link .stat-card-action{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:auto;padding-top:9px;color:#087c76;font-size:11px;font-weight:800}
+.stat-card-link .stat-card-action b{font-size:16px;line-height:1}
+.stat-card-link .accent-text,.stat-card-link .warning-text{margin-top:6px;line-height:1.35}
+.stat-card-applications .pill-orange{background:#fff0d9;color:#99600e}
+.student-home-notice{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.student-home-notice button{border:0;background:transparent;color:inherit;font-size:20px}
+.student-home-results-line{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-7px 0 2px;color:#6b7788;font-size:11px}
+.student-home-results-line span:first-child{display:inline-flex;align-items:center;gap:7px}
+.student-home-results-line i{width:7px;height:7px;border-radius:50%;background:#0aaf88}
+.dashboard-job-grid{align-items:stretch}
+.dashboard-job-card{position:relative;min-width:0;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.dashboard-job-card:hover{transform:translateY(-2px);border-color:#cdd9e8;box-shadow:0 8px 20px rgba(16,45,71,.075)}
+.dashboard-job-card-overlay{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.dashboard-job-badges{position:relative;z-index:2;align-items:center;flex-wrap:wrap}
+.dashboard-job-badges .bookmark-button{position:relative;z-index:3;pointer-events:auto;flex:none}
+.dashboard-job-badges .bookmark-button.saved{background:#102d47;color:#fff;border-color:#102d47}
+.dashboard-job-title-row{min-width:0}
+.dashboard-job-title-row>div{min-width:0}
+.dashboard-job-title-row h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dashboard-job-title-row p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.dashboard-job-meta{display:flex;align-items:center;gap:5px;min-width:0}
+.dashboard-job-meta svg{flex:none}
+.dashboard-job-tags{min-height:26px;flex-wrap:wrap}
+.dashboard-job-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;padding-top:12px;border-top:1px solid #edf1f6;position:relative;z-index:2;pointer-events:none}
+.dashboard-job-footer small{color:#758195;font-size:10px}
+.dashboard-job-detail-link{display:inline-flex;align-items:center;gap:5px;color:#087c76;font-size:11px;font-weight:850}
+.dashboard-job-card-closed{opacity:.78}
+.dashboard-job-card-closed .dark-badge{background:#68788a}
+.dashboard-empty-state{grid-column:1/-1;min-height:180px}
+.dashboard-project-card{display:flex;flex-direction:column;min-width:0}
+.dashboard-project-card h3{line-height:1.42}
+.dashboard-project-card>p{line-height:1.45}
+.dashboard-project-no-progress{padding:10px 12px;border-radius:8px;background:#f3f6fb;color:#6e7b8d;font-size:11px}
+.dashboard-project-card .project-preview-bottom{margin-top:auto;padding-top:17px}
+.dashboard-project-card .project-preview-bottom>div{display:grid;gap:4px;min-width:0}
+.dashboard-project-card .project-preview-bottom small{font-size:10px}
+.dashboard-history-banner{transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.dashboard-history-banner:hover{transform:translateY(-1px);border-color:#cbd9e8;box-shadow:0 6px 16px rgba(16,45,71,.06)}
+.student-home-tip-banner{display:flex;align-items:center;gap:12px}
+.student-home-tip-banner p{flex:1;margin:0}
+.student-home-tip-banner>a{white-space:nowrap;font-size:11px;font-weight:800;color:#087c76}
+@media(max-width:1120px){.student-home-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.student-home-stat-grid .stat-card-applications{grid-column:1/-1}}
+@media(max-width:850px){.student-home-welcome{align-items:flex-start}.student-home-results-line{align-items:flex-start;flex-direction:column}.student-home-tip-banner{align-items:flex-start;flex-wrap:wrap}.student-home-tip-banner>a{margin-left:44px}}
+@media(max-width:620px){.student-home-stat-grid{grid-template-columns:1fr}.student-home-stat-grid .stat-card-applications{grid-column:auto}.stat-card-link{min-height:145px}.dashboard-job-footer{align-items:flex-start;flex-direction:column}.dashboard-project-card .project-preview-bottom{align-items:flex-start;flex-direction:column}.dashboard-project-card .project-preview-bottom .button{width:100%;justify-content:center}.student-home-tip-banner>a{margin-left:0}}

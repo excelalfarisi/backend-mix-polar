@@ -1,0 +1,19 @@
+Tambahkan import berikut satu kali pada routes/client.php:
+
+use App\Http\Controllers\ClientPaymentController;
+use App\Http\Controllers\MidtransWebhookController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+
+Tambahkan route checkout DI DALAM Route::prefix('klien')->name('client.')->group(...):
+
+Route::get('/pembayaran/{order}/checkout', [ClientPaymentController::class, 'checkout'])
+    ->whereNumber('order')->name('payments.checkout');
+
+Tambahkan route webhook DI LUAR group klien:
+
+Route::post('/midtrans/notification', [MidtransWebhookController::class, 'handle'])
+    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->name('midtrans.notification');
+
+Pastikan routes/web.php memuat require __DIR__.'/client.php'; satu kali.
+Jangan replace seluruh routes/client.php atau routes/web.php jika sudah ada route tambahan.
