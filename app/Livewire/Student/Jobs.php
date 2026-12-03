@@ -6,6 +6,7 @@ use App\Models\Job;
 use App\Models\JobApplication;
 use App\Models\JobBookmark;
 use App\Models\Student;
+use App\Support\CompanyLogoUrl;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -138,6 +139,12 @@ class Jobs extends Component
             'category_short' => $category === 'TI & RPL' ? 'TI' : '',
             'title' => (string) $job->title,
             'company' => $companyLine,
+            'company_name' => (string) ($company?->company_name ?? 'Perusahaan'),
+            'company_id' => (int) ($company?->id_company ?? 0),
+            'company_user_id' => (int) ($company?->id_user ?? 0),
+            'company_logo_url' => $company
+                ? CompanyLogoUrl::make($company->logo ?? null, (int) $company->id_company, $company->updated_at ?? null)
+                : null,
             'location' => $location,
             'location_group' => $this->locationGroup($job),
             'salary' => $this->formatSalary($job->salary_min, $job->salary_max),

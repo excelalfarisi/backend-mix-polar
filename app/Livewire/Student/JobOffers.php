@@ -130,7 +130,7 @@ class JobOffers extends Component
                     $student = DB::table('students')->where('id_student', $this->studentId)->first();
                     $cvUrl = $student->cv_url ?? null;
                     if (! $cvUrl && Schema::hasTable('student_documents')) {
-                        $cvUrl = DB::table('student_documents')->where('id_student', $this->studentId)->where('document_type', 'CV')->whereIn('verification_status', ['VERIFIED', 'APPROVED', 'DEMO'])->value('file_url');
+                        $cvUrl = DB::table('student_documents')->where('id_student', $this->studentId)->where('document_type', 'CV')->whereIn('verification_status', ['PENDING', 'VERIFIED', 'APPROVED', 'DEMO'])->value('file_url');
                     }
                     $portfolioUrl = null;
                     if (Schema::hasTable('student_portfolios')) {

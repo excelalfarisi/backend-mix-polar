@@ -6,6 +6,7 @@ use App\Livewire\Client\Concerns\ResolvesClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use App\Support\StudentProfilePhoto;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -55,6 +56,7 @@ class Dashboard extends Component
             $select[] = 's.name as student_name';
             $select[] = 'u.full_name as student_full_name';
             if (Schema::hasColumn('students', 'student_number')) $select[] = 's.student_number';
+            if (Schema::hasColumn('students', 'profile_photo')) $select[] = 's.profile_photo as student_profile_photo';
         }
         if (Schema::hasColumn('gigs', 'status')) {
             $query->whereNotIn('g.status', ['DRAFT', 'REJECTED', 'ARCHIVED', 'INACTIVE']);
@@ -66,7 +68,13 @@ class Dashboard extends Component
                 if (Schema::hasColumn('gigs', 'category')) $where->orWhere('g.category', 'like', $term);
             });
         }
-        return $query->orderByDesc('g.id_gig')->limit(4)->get($select)->map(fn ($row) => (array) $row)->all();
+        return $query->orderByDesc('g.id_gig')->limit(4)->get($select)->map(function ($row): array {
+            $data = (array) $row;
+            $data['student_photo_url'] = ! empty($data['id_student'])
+                ? StudentProfilePhoto::url($data['student_profile_photo'] ?? null, $data['id_student'])
+                : null;
+            return $data;
+        })->all();
     }
 
     public function render()

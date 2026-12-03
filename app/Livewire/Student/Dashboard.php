@@ -3,6 +3,7 @@
 namespace App\Livewire\Student;
 
 use App\Models\Job;
+use App\Support\CompanyLogoUrl;
 use App\Models\JobApplication;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -147,6 +148,10 @@ class Dashboard extends Component
             'id' => (int) $job->id_job,
             'title' => (string) $job->title,
             'company' => $companyName,
+            'company_user_id' => (int) ($company?->id_user ?? 0),
+            'company_logo_url' => $company
+                ? CompanyLogoUrl::make($company->logo ?? null, (int) $company->id_company, $company->updated_at ?? null)
+                : null,
             'location' => $location,
             'salary' => $this->formatSalary($job->salary_min, $job->salary_max),
             'type' => $this->jobTypeLabel($job->job_type, $detail?->employment_type),
@@ -308,33 +313,11 @@ class Dashboard extends Component
         $applicationActiveCount = (clone $applicationQuery)->whereIn('status', ['SUBMITTED', 'REVIEWING'])->count();
         $applicationReviewingCount = (clone $applicationQuery)->where('status', 'REVIEWING')->count();
 
-        $activeProjects = collect();
-        $activeProjectCount = 0;
-        $activeProjectValue = 0.0;
-        $completedProjectCount = 0;
-        $completedProjectValue = 0.0;
 
-        if ($studentId && Schema::hasTable('orders')) {
-            $ordersQuery = $this->buildProjectQuery($studentId);
-            $activeRows = (clone $ordersQuery)
-                ->whereIn('o.status', ['IN_PROGRESS', 'REVISION'])
-                ->orderByDesc('o.updated_at')
-                ->orderByDesc('o.id_order')
-                ->limit(2)
-                ->get();
-
-            $activeProjects = $activeRows->map(fn ($row) => $this->mapProject($row))->values();
-            $activeProjectCount = DB::table('orders')->where('id_student', $studentId)->whereIn('status', ['IN_PROGRESS', 'REVISION'])->count();
-            $activeProjectValue = (float) DB::table('orders')->where('id_student', $studentId)->whereIn('status', ['IN_PROGRESS', 'REVISION'])->sum('price');
-            $completedProjectCount = DB::table('orders')->where('id_student', $studentId)->where('status', 'COMPLETED')->count();
-            $completedProjectValue = (float) DB::table('orders')->where('id_student', $studentId)->where('status', 'COMPLETED')->sum('price');
-        }
 
         return view('livewire.student.dashboard', compact(
             'studentName', 'availableJobsCount', 'newJobsThisWeek', 'recommendedJobs',
-            'applicationTotalCount', 'applicationActiveCount', 'applicationReviewingCount',
-            'activeProjects', 'activeProjectCount', 'activeProjectValue',
-            'completedProjectCount', 'completedProjectValue'
+            'applicationTotalCount', 'applicationActiveCount', 'applicationReviewingCount'
         ))->layout('layouts.student', [
             'activeMenu' => 'home',
             'pageTitle' => 'Beranda Mahasiswa',

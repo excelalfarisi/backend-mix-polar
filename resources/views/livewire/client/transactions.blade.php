@@ -27,6 +27,7 @@
                     </div>
                     <div class="client-order-value">
                         <strong>Rp {{ number_format((float) $marketOrder->amount, 0, ',', '.') }}</strong>
+                        <button type="button" class="client-btn client-btn-soft" wire:click="openMarketplaceOrderChat({{ $marketOrder->id_marketplace_order }})" wire:loading.attr="disabled" wire:target="openMarketplaceOrderChat({{ $marketOrder->id_marketplace_order }})">✉ Chat Mahasiswa</button>
                         @if($marketPaymentStatus === 'PAID' || in_array($marketOrder->status, ['IN_PROGRESS','COMPLETED'], true))
                             <span class="client-status-pill">Terverifikasi</span>
                         @elseif($marketOrder->status === 'WAITING_PAYMENT')
@@ -46,6 +47,7 @@
         @php($paymentStatus = strtoupper((string)($order->payment_status ?? '')))
         @php($isPaid = in_array($paymentStatus, ['PAID','SUCCESS','SETTLEMENT','COMPLETED'], true))
         <article class="client-order-row"><span class="client-order-icon"><x-polar-icon name="file-check"/></span><div class="client-order-info"><small>#ORD-{{ $order->id_order }} · {{ str_replace('_',' ',$order->status) }}</small><strong>{{ $order->order_title }}</strong><span>{{ $order->student_name ?: $order->full_name ?: 'Mahasiswa' }} · Deadline {{ $order->deadline ? \Carbon\Carbon::parse($order->deadline)->format('d M Y') : 'Belum ditentukan' }}</span><span>Status pembayaran: {{ $paymentStatus !== '' ? $paymentStatus : 'Belum ada tagihan' }}</span></div><div class="client-order-value"><strong>Rp {{ number_format((float)$order->price,0,',','.') }}</strong>
+            <button type="button" class="client-btn client-btn-soft" wire:click="openLegacyOrderChat({{ $order->id_order }})" wire:loading.attr="disabled" wire:target="openLegacyOrderChat({{ $order->id_order }})">✉ Chat Mahasiswa</button>
             @if($isPaid)<span class="client-status-pill">Pembayaran berhasil</span>
                 @if(in_array(strtoupper((string)$order->status), ['WAITING_CONFIRMATION','WAITING_PAYMENT','PENDING_PAYMENT'], true))
                     <button type="button" class="client-btn client-btn-soft" wire:click="refreshLegacyPaymentStatus({{ $order->id_order }})" wire:loading.attr="disabled" wire:target="refreshLegacyPaymentStatus({{ $order->id_order }})">Sinkronkan Status Pesanan</button>

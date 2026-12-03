@@ -22,6 +22,8 @@ class JobVerification extends Component
     public string $activeTab = 'overview';
     public bool $rejectModalOpen = false;
     public string $rejectionReason = '';
+    public bool $revisionModalOpen = false;
+    public string $revisionNote = '';
 
     protected string $paginationTheme = 'tailwind';
 
@@ -30,7 +32,8 @@ class JobVerification extends Component
         'PENDING' => 'Menunggu Verifikasi',
         'UNDER_REVIEW' => 'Sedang Ditinjau',
         'APPROVED' => 'Disetujui',
-        'REJECTED' => 'Perlu Perbaikan',
+        'REVISION_REQUESTED' => 'Perlu Perbaikan',
+        'REJECTED' => 'Ditolak Permanen',
     ];
 
     public function mount(): void
@@ -75,6 +78,8 @@ class JobVerification extends Component
         $this->activeTab = 'overview';
         $this->rejectModalOpen = false;
         $this->rejectionReason = '';
+        $this->revisionModalOpen = false;
+        $this->revisionNote = '';
     }
 
     public function switchTab(string $tab): void
@@ -93,6 +98,8 @@ class JobVerification extends Component
         $this->activeTab = 'overview';
         $this->rejectModalOpen = false;
         $this->rejectionReason = '';
+        $this->revisionModalOpen = false;
+        $this->revisionNote = '';
         $this->resetValidation();
     }
 
@@ -114,52 +121,37 @@ class JobVerification extends Component
         $this->resetValidation();
     }
 
+    public function startRevisionRequest(): void
+    {
+        $this->requireAdmin();
+        abort_unless($this->selectedJobId !== null, 404);
+        abort_unless($this->isPendingReview($this->selectedJob), 409, 'Lowongan ini sudah tidak berada dalam antrean verifikasi.');
+        $this->revisionModalOpen = true;
+        $this->revisionNote = '';
+        $this->resetValidation();
+    }
+
+    public function cancelRevisionRequest(): void
+    {
+        $this->requireAdmin();
+        $this->revisionModalOpen = false;
+        $this->revisionNote = '';
+        $this->resetValidation();
+    }
+
     public function approveJob(): void
     {
         $this->requireAdmin();
         abort_unless($this->selectedJobId !== null, 404);
         $jobId = $this->selectedJobId;
 
-        $jobTitle = DB::transaction(function () use ($jobId): string {
-            abort_unless(Schema::hasTable('jobs') && Schema::hasTable('companies'), 503, 'Data lowongan atau perusahaan belum tersedia.');
-
-            $job = DB::table('jobs')->where('id_job', $jobId)->lockForUpdate()->first();
-            abort_unless($job, 404, 'Lowongan tidak ditemukan.');
-
-            $detail = null;
-            if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'id_job')) {
-                $detail = DB::table('job_details')->where('id_job', $jobId)->lockForUpdate()->first();
-            }
-            $currentStatus = strtoupper((string) ($detail->baak_review_status ?? $job->status ?? 'PENDING'));
-            abort_unless(in_array($currentStatus, ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION'], true), 409, 'Lowongan sudah diproses atau tidak lagi menunggu verifikasi.');
-
-            if ($detail && Schema::hasColumn('job_details', 'baak_review_status')) {
-                $detailUpdate = ['baak_review_status' => 'APPROVED'];
-                if (Schema::hasColumn('job_details', 'baak_reviewed_at')) $detailUpdate['baak_reviewed_at'] = now();
-                if (Schema::hasColumn('job_details', 'baak_review_note')) $detailUpdate['baak_review_note'] = 'Disetujui oleh Admin POLAR.';
-                if (Schema::hasColumn('job_details', 'updated_at')) $detailUpdate['updated_at'] = now();
-                DB::table('job_details')->where('id_job', $jobId)->update($detailUpdate);
-            }
-
-            $jobUpdate = [];
-            if (Schema::hasColumn('jobs', 'status')) $jobUpdate['status'] = 'PUBLISHED';
-            if (Schema::hasColumn('jobs', 'updated_at')) $jobUpdate['updated_at'] = now();
-            if ($jobUpdate !== []) DB::table('jobs')->where('id_job', $jobId)->update($jobUpdate);
-
-            $company = DB::table('companies')->where('id_company', $job->id_company)->first();
-            if ($company && ! empty($company->id_user)) {
-                $this->sendJobNotification(
-                    (int) $company->id_user,
-                    'Lowongan berhasil diverifikasi',
-                    'Lowongan “'.(string) $job->title.'” telah disetujui dan dipublikasikan oleh Admin POLAR.',
-                    'JOB_VERIFICATION_APPROVED'
-                );
-            }
-
-            $this->recordAdminActivity('Verifikasi Lowongan', 'JOB_APPROVED', 'Menyetujui dan memublikasikan lowongan #'.$jobId.'.', 'job', $jobId);
-
-            return (string) $job->title;
-        }, 3);
+        try {
+            $jobTitle = $this->reviewJobVerification($jobId, 'APPROVED');
+        } catch (\Throwable $exception) {
+            report($exception);
+            session()->flash('admin-module-error', 'Persetujuan lowongan belum berhasil disimpan. Periksa status terbaru atau storage/logs/laravel.log.');
+            return;
+        }
 
         $this->closeJobDetail();
         $this->statusFilter = 'PENDING';
@@ -181,51 +173,45 @@ class JobVerification extends Component
         $reason = trim($validated['rejectionReason']);
         $jobId = $this->selectedJobId;
 
-        $jobTitle = DB::transaction(function () use ($jobId, $reason): string {
-            abort_unless(Schema::hasTable('jobs') && Schema::hasTable('companies'), 503, 'Data lowongan atau perusahaan belum tersedia.');
-
-            $job = DB::table('jobs')->where('id_job', $jobId)->lockForUpdate()->first();
-            abort_unless($job, 404, 'Lowongan tidak ditemukan.');
-
-            $detail = null;
-            if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'id_job')) {
-                $detail = DB::table('job_details')->where('id_job', $jobId)->lockForUpdate()->first();
-            }
-            $currentStatus = strtoupper((string) ($detail->baak_review_status ?? $job->status ?? 'PENDING'));
-            abort_unless(in_array($currentStatus, ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION'], true), 409, 'Lowongan sudah diproses atau tidak lagi menunggu verifikasi.');
-
-            if ($detail && Schema::hasColumn('job_details', 'baak_review_status')) {
-                $detailUpdate = ['baak_review_status' => 'REJECTED'];
-                if (Schema::hasColumn('job_details', 'baak_reviewed_at')) $detailUpdate['baak_reviewed_at'] = now();
-                if (Schema::hasColumn('job_details', 'baak_review_note')) $detailUpdate['baak_review_note'] = $reason;
-                if (Schema::hasColumn('job_details', 'updated_at')) $detailUpdate['updated_at'] = now();
-                DB::table('job_details')->where('id_job', $jobId)->update($detailUpdate);
-            }
-
-            $jobUpdate = [];
-            if (Schema::hasColumn('jobs', 'status')) $jobUpdate['status'] = 'REJECTED';
-            if (Schema::hasColumn('jobs', 'updated_at')) $jobUpdate['updated_at'] = now();
-            if ($jobUpdate !== []) DB::table('jobs')->where('id_job', $jobId)->update($jobUpdate);
-
-            $company = DB::table('companies')->where('id_company', $job->id_company)->first();
-            if ($company && ! empty($company->id_user)) {
-                $this->sendJobNotification(
-                    (int) $company->id_user,
-                    'Lowongan memerlukan perbaikan',
-                    'Pengajuan lowongan “'.(string) $job->title.'” belum dapat dipublikasikan. Catatan Admin: '.$reason,
-                    'JOB_VERIFICATION_REJECTED'
-                );
-            }
-
-            $this->recordAdminActivity('Verifikasi Lowongan', 'JOB_REJECTED', 'Menolak lowongan #'.$jobId.'. Alasan: '.$reason, 'job', $jobId);
-
-            return (string) $job->title;
-        }, 3);
+        try {
+            $jobTitle = $this->reviewJobVerification($jobId, 'REJECTED', $reason);
+        } catch (\Throwable $exception) {
+            report($exception);
+            session()->flash('admin-module-error', 'Penolakan lowongan belum berhasil disimpan. Periksa status terbaru atau storage/logs/laravel.log.');
+            return;
+        }
 
         $this->closeJobDetail();
         $this->statusFilter = 'PENDING';
         $this->resetPage();
-        session()->flash('admin-module-notice', 'Pengajuan lowongan “'.$jobTitle.'” ditolak. Catatan perbaikan sudah dikirim ke perusahaan.');
+        session()->flash('admin-module-notice', 'Lowongan “'.$jobTitle.'” ditolak permanen.');
+    }
+
+    public function submitRevisionRequest(): void
+    {
+        $this->requireAdmin();
+        abort_unless($this->selectedJobId !== null && $this->revisionModalOpen, 404);
+        $validated = $this->validate([
+            'revisionNote' => ['required', 'string', 'min:8', 'max:2000'],
+        ], [
+            'revisionNote.required' => 'Catatan perbaikan wajib diisi.',
+            'revisionNote.min' => 'Catatan perbaikan minimal 8 karakter.',
+            'revisionNote.max' => 'Catatan perbaikan maksimal 2.000 karakter.',
+        ]);
+
+        $jobId = $this->selectedJobId;
+        try {
+            $jobTitle = $this->reviewJobVerification($jobId, 'REVISION_REQUESTED', trim($validated['revisionNote']));
+        } catch (\Throwable $exception) {
+            report($exception);
+            session()->flash('admin-module-error', 'Permintaan perbaikan belum berhasil disimpan. Periksa storage/logs/laravel.log.');
+            return;
+        }
+
+        $this->closeJobDetail();
+        $this->statusFilter = 'PENDING';
+        $this->resetPage();
+        session()->flash('admin-module-notice', 'Catatan perbaikan untuk “'.$jobTitle.'” berhasil dikirim ke perusahaan.');
     }
 
     public function render()
@@ -323,11 +309,7 @@ class JobVerification extends Component
                 ? 'd.'.$column
                 : DB::raw('NULL as '.$column);
         }
-        if ($hasDetails && Schema::hasColumn('job_details', 'baak_review_status')) {
-            $select[] = DB::raw('COALESCE(d.baak_review_status, j.status) as review_status');
-        } else {
-            $select[] = 'j.status as review_status';
-        }
+        $select[] = DB::raw($this->effectiveReviewStatusSql($hasDetails && Schema::hasColumn('job_details', 'baak_review_status')).' as review_status');
 
         $select[] = $hasCategory ? 'cat.name as category_name' : DB::raw('NULL as category_name');
         foreach ([
@@ -341,36 +323,59 @@ class JobVerification extends Component
         return $query->select($select);
     }
 
-    private function reviewStatusExpression(): string
+    private function effectiveReviewStatusSql(bool $hasReviewColumn): string
     {
-        if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'id_job') && Schema::hasColumn('job_details', 'baak_review_status')) {
-            return "UPPER(COALESCE(d.baak_review_status, j.status))";
+        $pending = "'PENDING','SUBMITTED','UNDER_REVIEW','PENDING_VERIFICATION','PENDING_REVIEW','PENDING_ADMIN','IN_REVIEW'";
+        $revision = "'REVISION_REQUESTED'";
+        $rejected = "'REJECTED'";
+
+        if (! $hasReviewColumn) {
+            return "CASE "
+                ."WHEN UPPER(COALESCE(j.status, '')) IN ($revision) THEN 'REVISION_REQUESTED' "
+                ."WHEN UPPER(COALESCE(j.status, '')) IN ($rejected) THEN 'REJECTED' "
+                ."WHEN UPPER(COALESCE(j.status, '')) IN ($pending) THEN "
+                ."CASE WHEN UPPER(COALESCE(j.status, '')) IN ('UNDER_REVIEW','IN_REVIEW') THEN 'UNDER_REVIEW' ELSE 'PENDING' END "
+                ."WHEN UPPER(COALESCE(j.status, '')) IN ('PUBLISHED','ACTIVE','OPEN') THEN 'APPROVED' "
+                ."ELSE UPPER(COALESCE(j.status, 'UNKNOWN')) END";
         }
-        return 'UPPER(j.status)';
+
+        // Decision states have priority over legacy pending/default values.
+        // For example, a previously approved detail row must not hide a pending
+        // job, and a revision request must not be grouped with permanent rejection.
+        return "CASE "
+            ."WHEN UPPER(COALESCE(j.status, '')) IN ($revision) OR UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), '')) IN ($revision) THEN 'REVISION_REQUESTED' "
+            ."WHEN UPPER(COALESCE(j.status, '')) IN ($rejected) OR UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), '')) IN ($rejected) THEN 'REJECTED' "
+            ."WHEN UPPER(COALESCE(j.status, '')) IN ($pending) THEN "
+            ."CASE WHEN UPPER(COALESCE(j.status, '')) IN ('UNDER_REVIEW','IN_REVIEW') THEN 'UNDER_REVIEW' ELSE 'PENDING' END "
+            ."WHEN UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), '')) IN ($pending) THEN "
+            ."CASE WHEN UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), '')) IN ('UNDER_REVIEW','IN_REVIEW') THEN 'UNDER_REVIEW' ELSE 'PENDING' END "
+            ."WHEN UPPER(COALESCE(j.status, '')) IN ('PUBLISHED','ACTIVE','OPEN') "
+            ."AND (d.baak_review_status IS NULL OR UPPER(TRIM(d.baak_review_status)) = 'APPROVED') THEN 'APPROVED' "
+            ."ELSE UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), j.status, 'UNKNOWN')) END";
     }
 
     private function applyStatusFilter($query, string $filter): void
     {
         if ($filter === 'ALL') return;
-        $statuses = match ($filter) {
-            'PENDING' => ['PENDING', 'SUBMITTED', 'PENDING_VERIFICATION'],
-            'UNDER_REVIEW' => ['UNDER_REVIEW'],
-            'APPROVED' => ['APPROVED', 'PUBLISHED', 'ACTIVE'],
-            'REJECTED' => ['REJECTED', 'REVISION_REQUESTED'],
-            default => ['PENDING', 'SUBMITTED', 'PENDING_VERIFICATION'],
-        };
-        $query->whereRaw($this->reviewStatusExpression().' IN ('.implode(',', array_fill(0, count($statuses), '?')).')', $statuses);
+
+        $hasReviewColumn = Schema::hasTable('job_details')
+            && Schema::hasColumn('job_details', 'id_job')
+            && Schema::hasColumn('job_details', 'baak_review_status');
+
+        $effectiveStatus = $this->effectiveReviewStatusSql($hasReviewColumn);
+        $query->whereRaw('('.$effectiveStatus.') = ?', [$filter]);
     }
 
     private function verificationStats(): array
     {
-        if (! $this->jobTablesReady()) return ['all' => 0, 'pending' => 0, 'review' => 0, 'approved' => 0, 'rejected' => 0];
+        if (! $this->jobTablesReady()) return ['all' => 0, 'pending' => 0, 'review' => 0, 'approved' => 0, 'revision' => 0, 'rejected' => 0];
         return [
             'all' => $this->countAllJobs(),
-            'pending' => $this->countStatuses(['PENDING', 'SUBMITTED', 'PENDING_VERIFICATION']),
-            'review' => $this->countStatuses(['UNDER_REVIEW']),
-            'approved' => $this->countStatuses(['APPROVED', 'PUBLISHED', 'ACTIVE']),
-            'rejected' => $this->countStatuses(['REJECTED', 'REVISION_REQUESTED']),
+            'pending' => $this->countForFilter('PENDING'),
+            'review' => $this->countForFilter('UNDER_REVIEW'),
+            'approved' => $this->countForFilter('APPROVED'),
+            'revision' => $this->countForFilter('REVISION_REQUESTED'),
+            'rejected' => $this->countForFilter('REJECTED'),
         ];
     }
 
@@ -380,11 +385,11 @@ class JobVerification extends Component
         return $query === null ? 0 : (int) $query->count('j.id_job');
     }
 
-    private function countStatuses(array $statuses): int
+    private function countForFilter(string $filter): int
     {
         $query = $this->baseJobQuery();
         if ($query === null) return 0;
-        $query->whereRaw($this->reviewStatusExpression().' IN ('.implode(',', array_fill(0, count($statuses), '?')).')', $statuses);
+        $this->applyStatusFilter($query, $filter);
         return (int) $query->count('j.id_job');
     }
 
@@ -459,6 +464,79 @@ class JobVerification extends Component
         return ['job' => $job, 'history' => $history];
     }
 
+    private function reviewJobVerification(int $jobId, string $status, ?string $note = null): string
+    {
+        $this->requireAdmin();
+        abort_unless(in_array($status, ['APPROVED', 'REVISION_REQUESTED', 'REJECTED'], true), 422);
+        abort_unless($this->jobTablesReady(), 503, 'Tabel lowongan belum tersedia.');
+
+        return DB::transaction(function () use ($jobId, $status, $note): string {
+            $job = DB::table('jobs')->where('id_job', $jobId)->lockForUpdate()->first();
+            abort_unless($job, 404, 'Lowongan tidak ditemukan.');
+
+            $detail = Schema::hasTable('job_details')
+                ? DB::table('job_details')->where('id_job', $jobId)->lockForUpdate()->first()
+                : null;
+
+            $pending = ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'PENDING_ADMIN', 'IN_REVIEW'];
+            $jobStatus = strtoupper((string) ($job->status ?? ''));
+            $detailStatus = strtoupper((string) ($detail->baak_review_status ?? ''));
+            abort_unless(in_array($jobStatus, $pending, true) || in_array($detailStatus, $pending, true), 409,
+                'Lowongan sudah diproses atau tidak lagi berada dalam antrean verifikasi.');
+
+            $jobUpdate = ['status' => $status === 'APPROVED' ? 'PUBLISHED' : $status];
+            if (Schema::hasColumn('jobs', 'updated_at')) $jobUpdate['updated_at'] = now();
+            DB::table('jobs')->where('id_job', $jobId)->update($jobUpdate);
+
+            if ($detail && Schema::hasColumn('job_details', 'baak_review_status')) {
+                $detailUpdate = ['baak_review_status' => $status];
+                if (Schema::hasColumn('job_details', 'baak_review_note')) {
+                    $detailUpdate['baak_review_note'] = $status === 'APPROVED' ? null : trim((string) $note);
+                }
+                if (Schema::hasColumn('job_details', 'baak_reviewed_at')) $detailUpdate['baak_reviewed_at'] = now();
+                if (Schema::hasColumn('job_details', 'updated_at')) $detailUpdate['updated_at'] = now();
+                DB::table('job_details')->where('id_job', $jobId)->update($detailUpdate);
+            }
+
+            $company = DB::table('companies')->where('id_company', $job->id_company)->first(['id_company', 'id_user', 'company_name']);
+            $title = (string) ($job->title ?? 'Lowongan');
+            $companyName = (string) ($company->company_name ?? 'Perusahaan');
+            $notificationTitle = match ($status) {
+                'APPROVED' => 'Lowongan disetujui',
+                'REVISION_REQUESTED' => 'Lowongan memerlukan perbaikan',
+                default => 'Pengajuan lowongan ditolak',
+            };
+            $notificationMessage = match ($status) {
+                'APPROVED' => 'Lowongan "'.$title.'" dari '.$companyName.' telah disetujui dan dipublikasikan.',
+                'REVISION_REQUESTED' => 'Lowongan "'.$title.'" perlu diperbaiki sebelum dapat dipublikasikan. Catatan Admin: '.trim((string) $note),
+                default => 'Pengajuan lowongan "'.$title.'" ditolak permanen. Catatan Admin: '.trim((string) $note),
+            };
+
+            $actionUrl = $status === 'REVISION_REQUESTED'
+                ? route('company.jobs.edit', ['job' => $jobId], false)
+                : route('company.jobs.management', [], false);
+            if ($company && ! empty($company->id_user)) {
+                $this->sendJobNotification((int) $company->id_user, $notificationTitle, $notificationMessage,
+                    $status === 'REVISION_REQUESTED' ? 'JOB_VERIFICATION_REVISION_REQUESTED' : 'JOB_VERIFICATION_'.$status,
+                    $actionUrl);
+            }
+
+            $event = match ($status) {
+                'APPROVED' => 'JOB_APPROVED',
+                'REVISION_REQUESTED' => 'JOB_REVISION_REQUESTED',
+                default => 'JOB_REJECTED',
+            };
+            $description = match ($status) {
+                'APPROVED' => 'Menyetujui dan memublikasikan lowongan "'.$title.'" (#'.$jobId.').',
+                'REVISION_REQUESTED' => 'Meminta perbaikan lowongan "'.$title.'" (#'.$jobId.'). Catatan: '.trim((string) $note),
+                default => 'Menolak permanen lowongan "'.$title.'" (#'.$jobId.'). Catatan: '.trim((string) $note),
+            };
+            $this->recordAdminActivity('Verifikasi Lowongan', $event, $description, 'job', $jobId);
+
+            return $title;
+        }, 3);
+    }
+
     private function decodeList(mixed $value): array
     {
         if (is_array($value)) return array_values(array_filter(array_map(static fn ($item) => trim((string) $item), $value)));
@@ -494,10 +572,10 @@ class JobVerification extends Component
 
     private function isPendingReview(array $job): bool
     {
-        return in_array(strtoupper((string) ($job['review_status'] ?? '')), ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION'], true);
+        return in_array(strtoupper((string) ($job['review_status'] ?? '')), ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'PENDING_ADMIN', 'IN_REVIEW'], true);
     }
 
-    private function sendJobNotification(int $userId, string $title, string $message, string $type): void
+    private function sendJobNotification(int $userId, string $title, string $message, string $type, ?string $actionUrl = null): void
     {
         if (! Schema::hasTable('notifications')) return;
         $columns = Schema::getColumnListing('notifications');
@@ -510,6 +588,7 @@ class JobVerification extends Component
             'created_at' => now(),
             'updated_at' => now(),
         ];
+        if (in_array('action_url', $columns, true) && $actionUrl) $payload['action_url'] = $actionUrl;
         $payload = array_intersect_key($payload, array_flip($columns));
         if (isset($payload['id_user'], $payload['title'], $payload['message'])) {
             DB::table('notifications')->insert($payload);

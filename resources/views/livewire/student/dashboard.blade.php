@@ -1,15 +1,18 @@
 <div class="page-stack student-home-page">
+<style>.company-profile-logo-link{display:inline-flex;flex:none;color:inherit;text-decoration:none;cursor:pointer}.company-profile-name-link{color:inherit;text-decoration:none}.company-profile-name-link:hover{text-decoration:underline}</style>
+    <style>
+        .dashboard-job-card .company-icon{position:relative;display:grid;place-items:center;overflow:hidden;flex:none}
+        .dashboard-job-card .company-icon img{width:100%;height:100%;padding:4px;object-fit:contain;background:#fff;border-radius:inherit}
+        .dashboard-job-card .jobs-company-logo-fallback{display:none;position:absolute;inset:0;place-items:center;background:#e7efff;color:#173653}
+        .dashboard-job-card .company-icon:not(.has-logo) .jobs-company-logo-fallback,
+        .dashboard-job-card .company-icon.logo-missing .jobs-company-logo-fallback{display:grid}
+    </style>
     <section class="welcome-row student-home-welcome">
         <div>
             <span class="eyebrow student-home-eyebrow">PORTAL MAHASISWA • POLAR POLINELA</span>
             <h1 class="welcome-title">Selamat Datang, {{ $studentName }}! <span aria-hidden="true">👋</span></h1>
-            <p class="muted welcome-text">Pantau lowongan terverifikasi, perkembangan proyek freelance, dan status lamaranmu dalam satu tempat.</p>
+            <p class="muted welcome-text">Pantau lowongan terverifikasi dan status lamaranmu dalam satu tempat.</p>
         </div>
-        <a href="{{ route('student.projects') }}" class="soft-link-button" wire:navigate>
-            <x-polar-icon name="folder" size="17" />
-            Proyek Saya ({{ number_format($activeProjectCount, 0, ',', '.') }} Aktif)
-            <span aria-hidden="true">→</span>
-        </a>
     </section>
 
     @if ($notice !== '')
@@ -30,16 +33,6 @@
             <span class="stat-card-action">Jelajahi semua lowongan <b aria-hidden="true">↗</b></span>
         </a>
 
-        <a href="{{ route('student.projects') }}" wire:navigate class="stat-card stat-card-link stat-card-projects" aria-label="Buka {{ $activeProjectCount }} proyek aktif">
-            <div class="stat-card-top">
-                <span class="stat-icon"><x-polar-icon name="folder" size="21" /></span>
-                <span class="pill pill-blue">Sedang Dikerjakan</span>
-            </div>
-            <p class="muted">Proyek Aktif</p>
-            <strong class="stat-value">{{ number_format($activeProjectCount, 0, ',', '.') }} <small>Proyek</small></strong>
-            <span class="accent-text"><x-polar-icon name="shield" size="14" /> Nilai proyek berjalan: Rp {{ number_format($activeProjectValue, 0, ',', '.') }}</span>
-            <span class="stat-card-action">Pantau progres proyek <b aria-hidden="true">↗</b></span>
-        </a>
 
         <a href="{{ route('student.jobs') }}" wire:navigate class="stat-card stat-card-link stat-card-applications" aria-label="Buka halaman status lamaran">
             <div class="stat-card-top">
@@ -85,10 +78,16 @@
                     </div>
 
                     <div class="job-title-row dashboard-job-title-row">
-                        <span class="company-icon"><x-polar-icon name="{{ $job['icon'] }}" size="21" /></span>
+                        @if(!empty($job['company_user_id']))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $job['company_user_id']]) }}" class="company-profile-logo-link" aria-label="Lihat profil {{ $job['company'] }}">@endif
+                        <span class="company-icon jobs-company-logo-frame {{ !empty($job['company_logo_url']) ? 'has-logo' : '' }}">
+                            @if (!empty($job['company_logo_url']))
+                                <img src="{{ $job['company_logo_url'] }}" alt="Logo {{ $job['company'] }}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:inherit" onerror="this.hidden=true;this.parentElement.classList.add('logo-missing')">
+                            @endif
+                            <span class="jobs-company-logo-fallback" aria-hidden="true"><x-polar-icon name="building" size="21" /></span>
+                        </span>@if(!empty($job['company_user_id']))</a>@endif
                         <div>
                             <h3>{{ $job['title'] }}</h3>
-                            <p>{{ $job['company'] }}</p>
+                            <p>@if(!empty($job['company_user_id']))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $job['company_user_id']]) }}" class="company-profile-name-link">{{ $job['company'] }}</a>@else{{ $job['company'] }}@endif</p>
                         </div>
                     </div>
 
@@ -125,66 +124,7 @@
         </div>
     </section>
 
-    <section class="section-block student-home-projects-section">
-        <div class="section-heading">
-            <div>
-                <h2>Proyek Saya</h2>
-                <p class="muted">Pantau proyek yang sedang berjalan atau memerlukan revisi dari klien.</p>
-            </div>
-            <a href="{{ route('student.projects') }}" class="text-link" wire:navigate>Kelola Semua Proyek <x-polar-icon name="arrow" size="15" /></a>
-        </div>
-
-        <div class="project-preview-grid">
-            @forelse ($activeProjects as $project)
-                <article class="project-preview-card dashboard-project-card dashboard-project-{{ strtolower($project['status_key']) }}" wire:key="home-project-{{ $project['order_id'] }}">
-                    <div class="between">
-                        <span class="pill {{ $project['status_key'] === 'REVISION' ? 'pill-orange' : 'pill-teal' }}">{{ $project['status'] }}</span>
-                        <small class="muted">#{{ $project['code'] }}</small>
-                    </div>
-                    <h3>{{ $project['title'] }}</h3>
-                    <p>Klien: <strong>{{ $project['client'] }}</strong></p>
-
-                    @if ($project['progress'] !== null)
-                        <div class="progress-box">
-                            <div class="between">
-                                <strong>{{ $project['total_stages'] > 0 && $project['current_stage'] > 0 ? 'Tahap '.$project['current_stage'].' dari '.$project['total_stages'] : 'Progres pengerjaan' }}</strong>
-                                <b>{{ $project['progress'] }}%</b>
-                            </div>
-                            <div class="progress-track"><span style="width:{{ $project['progress'] }}%"></span></div>
-                        </div>
-                    @else
-                        <div class="dashboard-project-no-progress">Progres belum diperbarui oleh tim proyek.</div>
-                    @endif
-
-                    <div class="between project-preview-bottom">
-                        <div>
-                            <strong>{{ $project['price_label'] }}</strong>
-                            <small class="muted">◷ Tenggat: {{ $project['deadline'] }}</small>
-                        </div>
-                        <a href="{{ route('student.project-detail', ['order' => $project['order_id']]) }}" class="button {{ $project['status_key'] === 'REVISION' ? 'button-primary' : 'button-soft' }}" wire:navigate>
-                            {{ $project['status_key'] === 'REVISION' ? 'Lihat Revisi' : 'Detail Proyek' }}
-                        </a>
-                    </div>
-                </article>
-            @empty
-                <div class="empty-state dashboard-empty-state">
-                    <x-polar-icon name="folder" size="31" />
-                    <h3>Belum ada proyek yang sedang berjalan</h3>
-                    <p>Penawaran proyek yang kamu terima dan pesanan yang dikonfirmasi akan ditampilkan di sini.</p>
-                    <a href="{{ route('student.projects') }}" class="button button-soft" wire:navigate>Lihat Proyek Saya</a>
-                </div>
-            @endforelse
-        </div>
-
-        <a class="history-banner dashboard-history-banner" href="{{ route('student.projects') }}" wire:navigate>
-            <span class="history-icon"><x-polar-icon name="check" size="22" /></span>
-            <span>
-                <strong>Riwayat Pengerjaan: {{ number_format($completedProjectCount, 0, ',', '.') }} proyek selesai</strong>
-                <small>Total nilai proyek selesai: <b>Rp {{ number_format($completedProjectValue, 0, ',', '.') }}</b></small>
-            </span>
-            <b class="text-link">Lihat Riwayat Proyek →</b>
-        </a>
-
+    <section class="section-block student-home-tip-section">
         <div class="tip-banner student-home-tip-banner">
             <span class="tip-icon">✦</span>
             <p><strong>Tips POLAR:</strong> Pastikan CV dan portofolio selalu terbaru agar perusahaan dapat menilai pengalaman serta keahlianmu saat meninjau lamaran.</p>

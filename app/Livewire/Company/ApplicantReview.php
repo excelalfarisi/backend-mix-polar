@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Company;
 
+use App\Support\CompanyAccountPhoto;
+use App\Support\CompanyLogoUrl;
+use App\Support\StudentProfilePhoto;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -71,12 +74,15 @@ class ApplicantReview extends Component
         $company = DB::table('companies as c')
             ->join('users as u', 'u.id_user', '=', 'c.id_user')
             ->where('c.id_user', $userId)
-            ->first(['c.id_company', 'c.company_name', 'c.address', 'c.logo', 'u.full_name as pic_name']);
+            ->first(['c.id_company', 'c.id_user', 'c.company_name', 'c.address', 'c.logo', 'c.updated_at', 'u.full_name as pic_name']);
 
         abort_unless($company, 403, 'Profil perusahaan belum terdaftar.');
 
         $this->companyId = (int) $company->id_company;
         $this->companyUserId = (int) $userId;
+        $picPhotoPath = Schema::hasTable('company_account_profiles')
+            ? DB::table('company_account_profiles')->where('id_company', $this->companyId)->where('id_user', $userId)->value('profile_photo')
+            : null;
 
         $verification = Schema::hasTable('company_verifications')
             ? DB::table('company_verifications')
@@ -91,6 +97,8 @@ class ApplicantReview extends Component
             'name' => (string) $company->company_name,
             'address' => (string) ($company->address ?? ''),
             'logo' => $company->logo,
+            'logo_url' => CompanyLogoUrl::make($company->logo ?? null, $this->companyId, $company->updated_at ?? null),
+            'pic_photo_url' => CompanyAccountPhoto::url($picPhotoPath, $this->companyId, $userId),
             'pic_name' => (string) ($company->pic_name ?? 'PIC Perusahaan'),
             'verification_status' => (string) ($verification ?? 'BELUM DIVERIFIKASI'),
             'verified' => $verification === 'APPROVED',
@@ -180,7 +188,11 @@ class ApplicantReview extends Component
     {
         $skills = [];
 
-        if (Schema::hasTable('job_skills') && Schema::hasTable('skills')) {
+        if (Schema::hasTable('job_skills') && Schema::hasTable('skills')
+            && Schema::hasColumn('job_skills', 'id_job')
+            && Schema::hasColumn('job_skills', 'id_skill')
+            && Schema::hasColumn('skills', 'id_skill')
+            && Schema::hasColumn('skills', 'name')) {
             $skills = DB::table('job_skills as js')
                 ->join('skills as sk', 'sk.id_skill', '=', 'js.id_skill')
                 ->where('js.id_job', $jobId)
@@ -193,7 +205,9 @@ class ApplicantReview extends Component
                 ->all();
         }
 
-        if ($skills === [] && Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'required_competencies')) {
+        if ($skills === [] && Schema::hasTable('job_details')
+            && Schema::hasColumn('job_details', 'id_job')
+            && Schema::hasColumn('job_details', 'required_competencies')) {
             $raw = DB::table('job_details')->where('id_job', $jobId)->value('required_competencies');
             $decoded = is_array($raw) ? $raw : json_decode((string) $raw, true);
             if (is_array($decoded)) {
@@ -278,7 +292,11 @@ class ApplicantReview extends Component
         $scoresByStudent = [];
         $portfoliosByStudent = [];
 
-        if (Schema::hasTable('student_skills') && Schema::hasTable('skills')) {
+        if (Schema::hasTable('student_skills') && Schema::hasTable('skills')
+            && Schema::hasColumn('student_skills', 'id_student')
+            && Schema::hasColumn('student_skills', 'id_skill')
+            && Schema::hasColumn('skills', 'id_skill')
+            && Schema::hasColumn('skills', 'name')) {
             $studentSkills = DB::table('student_skills as ss')
                 ->join('skills as sk', 'sk.id_skill', '=', 'ss.id_skill')
                 ->whereIn('ss.id_student', $ids)
@@ -294,18 +312,25 @@ class ApplicantReview extends Component
             }
         }
 
-        if (Schema::hasTable('student_portfolios')) {
-            $select = ['id_portfolio', 'id_student', 'title', 'category', 'summary', 'tech_stack', 'thumbnail_path', 'publication_status'];
-            $hasScore = Schema::hasColumn('student_portfolios', 'review_score');
-            if ($hasScore) {
-                $select[] = 'review_score';
+        if (Schema::hasTable('student_portfolios')
+            && Schema::hasColumn('student_portfolios', 'id_portfolio')
+            && Schema::hasColumn('student_portfolios', 'id_student')) {
+            $availablePortfolioColumns = Schema::getColumnListing('student_portfolios');
+            $select = array_values(array_intersect([
+                'id_portfolio', 'id_student', 'title', 'category', 'summary',
+                'tech_stack', 'thumbnail_path', 'publication_status', 'review_score',
+            ], $availablePortfolioColumns));
+            $hasScore = in_array('review_score', $availablePortfolioColumns, true);
+            $portfolioQuery = DB::table('student_portfolios')->whereIn('id_student', $ids);
+            if (in_array('publication_status', $availablePortfolioColumns, true)) {
+                $portfolioQuery->where('publication_status', 'PUBLISHED');
             }
-
-            $portfolioRows = DB::table('student_portfolios')
-                ->whereIn('id_student', $ids)
-                ->where('publication_status', 'PUBLISHED')
-                ->orderByDesc('updated_at')
-                ->get($select);
+            if (in_array('updated_at', $availablePortfolioColumns, true)) {
+                $portfolioQuery->orderByDesc('updated_at');
+            } elseif (in_array('created_at', $availablePortfolioColumns, true)) {
+                $portfolioQuery->orderByDesc('created_at');
+            }
+            $portfolioRows = $portfolioQuery->get($select);
 
             foreach ($portfolioRows as $portfolio) {
                 $key = (string) $portfolio->id_student;
@@ -355,7 +380,7 @@ class ApplicantReview extends Component
         $applicant->portfolios = $competencyData['portfolios'][$studentId] ?? [];
         $applicant->status_label = $this->statusLabel((string) $applicant->status);
         $applicant->status_class = $this->statusClass((string) $applicant->status);
-        $applicant->photo_url = $this->photoUrl($applicant->profile_photo ?? null);
+        $applicant->photo_url = $this->photoUrl($applicant->profile_photo ?? null, $studentId);
         $applicant->education_caption = trim(implode(' · ', array_filter([
             $applicant->major ?: null,
             'Polinela'.($applicant->entry_year !== '' ? ' (Angkatan '.$applicant->entry_year.')' : ''),
@@ -364,21 +389,9 @@ class ApplicantReview extends Component
         return $applicant;
     }
 
-    private function photoUrl(?string $photo): ?string
+    private function photoUrl(?string $photo, string|int|null $studentId): ?string
     {
-        $photo = trim((string) $photo);
-        if ($photo === '') {
-            return null;
-        }
-        if (filter_var($photo, FILTER_VALIDATE_URL)) {
-            return $photo;
-        }
-
-        if (str_starts_with($photo, '/')) {
-            return url($photo);
-        }
-
-        return asset('storage/'.ltrim($photo, '/'));
+        return StudentProfilePhoto::url($photo, $studentId);
     }
 
     private function safePortfolioUrl(?string $url): ?string
@@ -589,11 +602,15 @@ class ApplicantReview extends Component
             $query->addSelect(DB::raw('NULL as profile_domicile'), DB::raw('NULL as profile_bio'), DB::raw('NULL as whatsapp_number'));
         }
 
-        if (Schema::hasTable('student_portfolios') && Schema::hasColumn('student_portfolios', 'review_score')) {
+        if (Schema::hasTable('student_portfolios')
+            && Schema::hasColumn('student_portfolios', 'id_student')
+            && Schema::hasColumn('student_portfolios', 'review_score')) {
             $scoreQuery = DB::table('student_portfolios as score_portfolio')
                 ->selectRaw('AVG(score_portfolio.review_score)')
-                ->whereColumn('score_portfolio.id_student', 'ja.id_student')
-                ->where('score_portfolio.publication_status', 'PUBLISHED');
+                ->whereColumn('score_portfolio.id_student', 'ja.id_student');
+            if (Schema::hasColumn('student_portfolios', 'publication_status')) {
+                $scoreQuery->where('score_portfolio.publication_status', 'PUBLISHED');
+            }
             $query->selectSub($scoreQuery, 'portfolio_score');
         } else {
             $query->addSelect(DB::raw('NULL as portfolio_score'));
@@ -699,21 +716,28 @@ class ApplicantReview extends Component
             $candidate->entry_year = $this->firstValue($student, ['admission_year', 'entry_year', 'angkatan', 'year_of_entry']);
             $candidate->bio = (string) ($candidate->profile_bio ?: $candidate->bio ?: 'Belum ada ringkasan profil yang ditambahkan.');
             $candidate->display_name = (string) ($candidate->full_name ?: $candidate->name ?: 'Mahasiswa POLAR');
-            $candidate->photo_url = $this->photoUrl($candidate->profile_photo ?? null);
+            $candidate->photo_url = $this->photoUrl($candidate->profile_photo ?? null, (string) $candidate->id_student);
 
-            $documents = Schema::hasTable('student_documents')
-                ? DB::table('student_documents')->where('id_student', $candidate->id_student)->orderByDesc('created_at')->get()
+            $documents = Schema::hasTable('student_documents') && Schema::hasColumn('student_documents', 'id_student')
+                ? DB::table('student_documents')->where('id_student', $candidate->id_student)
+                    ->when(Schema::hasColumn('student_documents', 'created_at'), fn ($query) => $query->orderByDesc('created_at'))
+                    ->get()
                 : collect();
             $cvDocument = $documents->first(fn ($document) => strtoupper((string) $document->document_type) === 'CV');
             $cvAvailable = (bool) ($candidate->cv_url ?: $candidate->student_cv_url ?: $cvDocument?->file_url);
 
             $portfolios = collect();
-            if (Schema::hasTable('student_portfolios')) {
-                $portfolios = DB::table('student_portfolios')
-                    ->where('id_student', (string) $candidate->id_student)
-                    ->where('publication_status', 'PUBLISHED')
-                    ->orderByDesc('updated_at')
-                    ->get();
+            if (Schema::hasTable('student_portfolios') && Schema::hasColumn('student_portfolios', 'id_student')) {
+                $portfolioQuery = DB::table('student_portfolios')->where('id_student', (string) $candidate->id_student);
+                if (Schema::hasColumn('student_portfolios', 'publication_status')) {
+                    $portfolioQuery->where('publication_status', 'PUBLISHED');
+                }
+                if (Schema::hasColumn('student_portfolios', 'updated_at')) {
+                    $portfolioQuery->orderByDesc('updated_at');
+                } elseif (Schema::hasColumn('student_portfolios', 'created_at')) {
+                    $portfolioQuery->orderByDesc('created_at');
+                }
+                $portfolios = $portfolioQuery->get();
             }
 
             $legacyPortfolioUrl = $this->safePortfolioUrl($candidate->portfolio_url ?? null);

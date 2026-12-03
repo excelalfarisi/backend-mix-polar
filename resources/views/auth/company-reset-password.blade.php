@@ -4,7 +4,8 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f8ff">
     <title>Kata Sandi Baru Perusahaan | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-company-auth.css') }}?v=20261125-company-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-company-auth.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="pco-page">
     @include('auth.partials.company-header')

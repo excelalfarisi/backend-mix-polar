@@ -170,11 +170,22 @@ class Projects extends Component
                             }
                             if ($buyerUserId) $userIds[] = (int) $buyerUserId;
                             foreach (array_unique($userIds) as $recipientUserId) {
+                                $recipientRole = strtoupper((string) DB::table('users')->where('id_user', $recipientUserId)->value('role'));
+                                $orderId = (int) $lockedOrder->id_marketplace_order;
+                                $orderParameters = ['tab' => 'orders', 'order' => $orderId];
+                                $actionUrl = match ($recipientRole) {
+                                    'STUDENT' => route('student.freelance', $orderParameters, false),
+                                    'CLIENT' => route('client.freelance', $orderParameters, false),
+                                    'COMPANY' => route('company.freelance', $orderParameters, false),
+                                    default => null,
+                                };
+                                if ($actionUrl) $actionUrl .= '#freelance-order-'.$orderId;
                                 $notice = [
                                     'id_user' => $recipientUserId,
                                     'title' => 'Pembayaran freelance terverifikasi',
                                     'message' => 'Pembayaran untuk '.$lockedOrder->service_title.' sudah diverifikasi Midtrans. Pesanan kini masuk ke tahap pengerjaan.',
                                     'type' => 'FREELANCE_MARKETPLACE_PAID',
+                                    'action_url' => $actionUrl,
                                     'is_read' => 0,
                                     'created_at' => now(),
                                     'updated_at' => now(),
@@ -313,6 +324,7 @@ class Projects extends Component
                         'title' => 'Pembayaran proyek terverifikasi',
                         'message' => 'Pembayaran proyek telah diverifikasi Midtrans. Mahasiswa mulai mengerjakan pesanan.',
                         'type' => 'PAYMENT_PAID',
+                        'action_url' => route('client.orders', [], false),
                         'is_read' => 0,
                         'created_at' => now(),
                         'updated_at' => now(),

@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f8ff">
     <title>Pilih Peran | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-client-auth.css') }}?v=20261125-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-client-auth.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="pa-page pa-role-page">
     @include('auth.partials.client-header', ['headerVariant' => 'roles'])
@@ -57,8 +58,6 @@
             </article>
         </section>
 
-        <p class="pa-role-help">ⓘ Butuh bantuan memilih peran? <a href="mailto:helpdesk-mitra@polinela.ac.id">Pelajari panduan akun POLAR</a></p>
-        <div class="pa-campus-banner"><span class="pa-campus-seal">✿</span><p><strong>Ekosistem Resmi Politeknik Negeri Lampung</strong><span> • Terintegrasi langsung dengan Pusat Karir, Pelatihan Vokasi, &amp; Kerjasama Industri Polinela</span></p></div>
     </main>
 
     @include('auth.partials.client-footer')

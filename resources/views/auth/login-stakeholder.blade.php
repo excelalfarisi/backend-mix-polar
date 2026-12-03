@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f8ff">
     <title>Masuk sebagai {{ $roleLabel }} | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-auth-shared-login.css') }}?v=20261125-client-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-shared-login.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="{{ $role === 'CLIENT' ? 'polar-client-login' : 'polar-shared-login' }}">
 @if ($role === 'CLIENT')
@@ -14,15 +15,7 @@
             <div class="plc-header-inner">
                 <a class="plc-brand" href="{{ route('login') }}" aria-label="POLAR">
                     <span class="plc-brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 36 36" role="img" aria-hidden="true">
-                            <g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
-                                <path d="M18 18 9 9m9 9 9-9M18 18 8 25m10-7 10 7M18 18v11M9 9l-1-4m1 4 4-1m14-3-1 4m1-4 4 1M8 25l-4 1m4-1 1 4m19-4 4 1m-4-1-1 4M18 29l-3 3m3-3 3 3" />
-                            </g>
-                            <g fill="currentColor">
-                                <circle cx="18" cy="18" r="3.2"/><circle cx="8" cy="8" r="3"/><circle cx="28" cy="8" r="3"/>
-                                <circle cx="7" cy="25" r="3"/><circle cx="29" cy="25" r="3"/><circle cx="18" cy="30" r="3"/>
-                            </g>
-                        </svg>
+                        <img src="{{ asset('images/polar-brand-logo.jpeg') }}" alt="" width="48" height="48" decoding="async">
                     </span>
                     <span class="plc-brand-name">POLAR</span>
                     <span class="plc-brand-divider" aria-hidden="true"></span>
@@ -172,7 +165,7 @@
 @else
     <header class="pl-header">
         <a class="pl-brand" href="{{ route('login') }}" aria-label="POLAR">
-            <span class="pl-brand-mark">✣</span>
+            <span class="pl-brand-mark" aria-hidden="true"><img src="{{ asset('images/polar-brand-logo.jpeg') }}" alt="" width="48" height="48" decoding="async"></span>
             <span><strong>POLAR</strong><small>POLITEKNIK NEGERI LAMPUNG</small></span>
         </a>
         <div class="pl-header-right">

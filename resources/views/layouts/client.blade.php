@@ -4,21 +4,52 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $pageTitle ?? 'Portal Klien' }} | POLAR</title>
     <link rel="stylesheet" href="{{ asset('css/polar-student.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/polar-client.css').'?v=20261123-client-chat-figma' }}">
-    <link rel="stylesheet" href="{{ asset('css/polar-freelance-marketplace.css').'?v=20261124-marketplace-5' }}">
+    <link rel="stylesheet" href="{{ asset('css/polar-client.css').'?v=20261201-chat-back-arrow-3' }}">
+    <link rel="stylesheet" href="{{ asset('css/polar-freelance-marketplace.css').'?v=20261201-negotiation-open-1' }}">
     <link rel="stylesheet" href="{{ asset('css/polar-responsive.css') }}?v=20261125-responsive-1">
     <link rel="stylesheet" href="{{ asset('css/polar-compact-navigation.css') }}?v=20261125-compact-nav-1">
     <link rel="stylesheet" href="{{ asset('css/polar-message-inbox.css') }}?v=20261125-inbox-flow-1">
     @livewireStyles
 <link rel="stylesheet" href="{{ asset('css/polar-sidebar-logout-style.css') }}?v=20261125-logout-style-1">
 </head>
+@php
+    // Resolve the signed-in client's photo on every stakeholder page, not only
+    // on the account page where Livewire passes clientData to the layout.
+    $clientData = is_array($clientData ?? null) ? $clientData : [];
+    $clientHeaderUser = auth()->user();
+    $clientHeaderUserId = $clientHeaderUser
+        ? (int) ($clientHeaderUser->id_user ?? $clientHeaderUser->getAuthIdentifier())
+        : null;
+    if (!$clientHeaderUserId && app()->environment('local') && \Illuminate\Support\Facades\Schema::hasTable('users')) {
+        $clientHeaderUserId = \Illuminate\Support\Facades\DB::table('users')
+            ->where('email', config('polar.demo_client_email', 'demo.project.pahawang@polar.test'))
+            ->where('role', 'CLIENT')
+            ->value('id_user');
+    }
+    $clientHeaderPhotoUrl = $clientData['photo_url'] ?? null;
+    if (!$clientHeaderPhotoUrl && $clientHeaderUserId) {
+        $clientHeaderPhotoUrl = \App\Support\StakeholderAvatar::urlForUser($clientHeaderUserId, 'CLIENT');
+    }
+@endphp
 <body class="client-body">
 <div class="client-shell">
     <x-client-sidebar :active-menu="$activeMenu ?? 'home'" :client="$clientData ?? []" />
     <div class="client-workspace">
         <header class="client-topbar">
             <div class="client-search"><x-polar-icon name="search" size="18"/><input type="search" placeholder="Cari mahasiswa, keahlian, atau kode proyek... (Ctrl + K)" aria-label="Cari mahasiswa dan proyek"></div>
-            <div class="client-top-actions"><span class="client-escrow-status"><x-polar-icon name="shield" size="14"/> Data transaksi tersinkronisasi</span><a class="client-top-icon" href="{{ route('client.notifications') }}" wire:navigate aria-label="Notifikasi"><x-polar-icon name="bell"/></a><a class="client-user" href="{{ route('client.account') }}" wire:navigate aria-label="Akun"><x-polar-icon name="user"/></a></div>
+            <div class="client-top-actions"><span class="client-escrow-status"><x-polar-icon name="shield" size="14"/> Data transaksi tersinkronisasi</span><a class="client-top-icon" href="{{ route('client.notifications') }}" wire:navigate aria-label="Notifikasi"><x-polar-icon name="bell"/></a><a class="client-user" href="{{ route('client.account') }}" wire:navigate aria-label="Akun" title="Profil akun" style="overflow:hidden;">
+                @if(filled($clientHeaderPhotoUrl))
+                    <img
+                        data-client-header-avatar
+                        src="{{ $clientHeaderPhotoUrl }}"
+                        alt=""
+                        onerror="this.remove(); const fallback=this.parentElement.querySelector('[data-client-header-fallback]'); if (fallback) fallback.hidden=false;"
+                    >
+                    <span data-client-header-fallback hidden><x-polar-icon name="user" /></span>
+                @else
+                    <span data-client-header-fallback><x-polar-icon name="user" /></span>
+                @endif
+            </a></div>
         </header>
         <main class="client-content">{{ $slot }}</main>
         <footer class="client-footer"><span>POLAR Vokasi • Politeknik Negeri Lampung</span><span>Kebijakan Escrow BNI&nbsp;&nbsp; Mediasi Kampus (BAAK)&nbsp;&nbsp; Panduan Mitra Industri</span></footer>
@@ -33,7 +64,7 @@
 @endif
 @livewireScripts
 @if(config('midtrans.client_key') && config('midtrans.snap_js_url'))
-<script src="{{ asset('js/polar-marketplace-snap.js').'?v=20261124-marketplace-5' }}" defer></script>
+<script src="{{ asset('js/polar-marketplace-snap.js').'?v=20261201-negotiation-open-1' }}" defer></script>
 @endif
 <script>
 (function () {
@@ -130,5 +161,39 @@
     });
 })();
 </script>
+<script>
+(function () {
+    if (window.__polarClientHeaderPhotoListener) return;
+    window.__polarClientHeaderPhotoListener = true;
+
+    window.addEventListener('client-profile-photo-updated', function (event) {
+        const accountLink = document.querySelector('.client-user');
+        if (!accountLink) return;
+
+        const fallback = accountLink.querySelector('[data-client-header-fallback]');
+        const currentImage = accountLink.querySelector('[data-client-header-avatar]');
+        const photoUrl = event.detail && event.detail.photoUrl;
+
+        if (currentImage) currentImage.remove();
+        if (!photoUrl) {
+            if (fallback) fallback.hidden = false;
+            return;
+        }
+
+        const image = document.createElement('img');
+        image.dataset.clientHeaderAvatar = '';
+        image.alt = '';
+        image.addEventListener('error', function () {
+            image.remove();
+            if (fallback) fallback.hidden = false;
+        }, { once: true });
+
+        accountLink.insertBefore(image, fallback || null);
+        if (fallback) fallback.hidden = true;
+        image.src = photoUrl;
+    });
+})();
+</script>
 <script src="{{ asset('js/polar-compact-navigation.js') }}" defer></script>
+    <script src="{{ asset('js/polar-validation-focus.js') }}?v=20261126-id-validation-focus-1" defer></script>
 </body></html>

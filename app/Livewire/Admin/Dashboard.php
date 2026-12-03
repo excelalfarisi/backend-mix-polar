@@ -13,6 +13,7 @@ class Dashboard extends Component
 
     public string $priorityTab = 'companies';
     public string $successNotice = '';
+    public string $errorNotice = '';
 
     public function mount(): void
     {
@@ -33,59 +34,39 @@ class Dashboard extends Component
 
     public function approveCompany(int $companyId): void
     {
-        $companyName = $this->reviewCompanyVerification($companyId, 'APPROVED');
-        $this->successNotice = 'Legalitas dan akun '.$companyName.' telah disetujui. Status verifikasi perusahaan kini APPROVED.';
+        $this->requireAdmin();
+        $this->successNotice = '';
+        $this->errorNotice = '';
+
+        try {
+            $companyName = $this->reviewCompanyVerification($companyId, 'APPROVED');
+            $this->successNotice = 'Akun perusahaan '.$companyName.' telah disetujui dan sekarang dapat login.';
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->errorNotice = 'Persetujuan belum berhasil disimpan. Muat ulang antrean dan periksa status perusahaan. Jika masih gagal, periksa storage/logs/laravel.log.';
+        }
     }
 
     public function dismissNotice(): void
     {
         $this->requireAdmin();
         $this->successNotice = '';
+        $this->errorNotice = '';
     }
 
     public function approveJob(int $jobId): void
     {
         $this->requireAdmin();
-        abort_unless(Schema::hasTable('job_details') && Schema::hasTable('jobs'), 404);
+        $this->successNotice = '';
+        $this->errorNotice = '';
 
-        $detail = DB::table('job_details')
-            ->where('id_job', $jobId)
-            ->whereIn('baak_review_status', ['PENDING', 'SUBMITTED', 'UNDER_REVIEW'])
-            ->first();
-        abort_unless($detail, 404);
-
-        DB::transaction(function () use ($jobId): void {
-            DB::table('job_details')->where('id_job', $jobId)->update([
-                'baak_review_status' => 'APPROVED',
-                'baak_reviewed_at' => now(),
-                'baak_review_note' => null,
-            ]);
-
-            DB::table('jobs')->where('id_job', $jobId)->update([
-                'status' => 'PUBLISHED',
-                'updated_at' => now(),
-            ]);
-
-            $job = DB::table('jobs as j')
-                ->join('companies as c', 'c.id_company', '=', 'j.id_company')
-                ->where('j.id_job', $jobId)
-                ->first(['j.title', 'c.id_user']);
-
-            if ($job && Schema::hasTable('notifications')) {
-                DB::table('notifications')->insert([
-                    'id_user' => $job->id_user,
-                    'title' => 'Lowongan berhasil diverifikasi',
-                    'message' => 'Lowongan "' . $job->title . '" telah disetujui oleh Admin POLAR.',
-                    'type' => 'JOB_VERIFICATION_APPROVED',
-                    'is_read' => 0,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-        });
-
-        $this->recordAdminActivity('Verifikasi Lowongan', 'JOB_APPROVED', 'Menyetujui lowongan #' . $jobId . '.', 'job', $jobId);
-        $this->successNotice = 'Lowongan berhasil disetujui dan dipublikasikan.';
+        try {
+            $jobTitle = $this->reviewJobVerification($jobId, 'APPROVED');
+            $this->successNotice = 'Lowongan “'.$jobTitle.'” berhasil disetujui dan dipublikasikan.';
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->errorNotice = 'Persetujuan lowongan belum berhasil. Muat ulang antrean dan periksa storage/logs/laravel.log.';
+        }
     }
 
     private function latestCompanyVerificationQuery()
@@ -95,29 +76,44 @@ class Dashboard extends Component
             ->selectRaw('MAX(id_verification) AS latest_verification_id')
             ->groupBy('id_company');
 
-        return DB::table('company_verifications as v')
-            ->joinSub($latest, 'latest_v', function ($join): void {
-                $join->on('latest_v.latest_verification_id', '=', 'v.id_verification');
-            });
+        return DB::table('companies as c')
+            ->leftJoinSub($latest, 'latest_v', function ($join): void {
+                $join->on('latest_v.id_company', '=', 'c.id_company');
+            })
+            ->leftJoin('company_verifications as v', 'v.id_verification', '=', 'latest_v.latest_verification_id');
     }
 
     private function pendingCompanyActionCount(): int
     {
-        // The dashboard tab contains account-verification requests only.
-        // Legal-document review has a separate workflow and is not added to this badge.
-        return Schema::hasTable('company_verifications')
-            ? $this->latestCompanyVerificationQuery()
-                ->where('v.verification_status', 'PENDING')
-                ->distinct()
-                ->count('v.id_company')
-            : 0;
+        // Companies without a verification row are treated as pending so older
+        // registrations can be reviewed instead of disappearing from the queue.
+        if (! Schema::hasTable('companies') || ! Schema::hasTable('company_verifications')) return 0;
+
+        return (int) $this->latestCompanyVerificationQuery()
+            ->where(function ($query): void {
+                $query->whereNull('v.verification_status')->orWhere('v.verification_status', 'PENDING');
+            })
+            ->distinct()
+            ->count('c.id_company');
     }
 
     private function pendingJobCount(): int
     {
-        return Schema::hasTable('job_details')
-            ? DB::table('job_details')->whereIn('baak_review_status', ['PENDING', 'SUBMITTED', 'UNDER_REVIEW'])->count()
-            : 0;
+        if (! Schema::hasTable('jobs')) return 0;
+        $query = DB::table('jobs as j');
+        $statuses = ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'PENDING_ADMIN', 'IN_REVIEW'];
+        if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'id_job') && Schema::hasColumn('job_details', 'baak_review_status')) {
+            $query->leftJoin('job_details as d', 'd.id_job', '=', 'j.id_job')
+                ->where(function ($pending) use ($statuses): void {
+                    // Check both columns independently. A legacy default value
+                    // in job_details must not hide PENDING_VERIFICATION in jobs.
+                    $pending->whereIn(DB::raw("UPPER(COALESCE(j.status, ''))"), $statuses)
+                        ->orWhereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), ''))"), $statuses);
+                });
+        } else {
+            $query->whereIn(DB::raw('UPPER(j.status)'), $statuses);
+        }
+        return (int) $query->distinct()->count('j.id_job');
     }
 
     public function render()
@@ -129,16 +125,18 @@ class Dashboard extends Component
 
         $verifiedCompanies = 0;
         $pendingCompanies = 0;
-        if ($has('company_verifications')) {
+        if ($has('company_verifications') && $has('companies')) {
             $verifiedCompanies = $this->latestCompanyVerificationQuery()
                 ->where('v.verification_status', 'APPROVED')
                 ->distinct()
-                ->count('v.id_company');
+                ->count('c.id_company');
 
             $pendingCompanies = $this->latestCompanyVerificationQuery()
-                ->where('v.verification_status', 'PENDING')
+                ->where(function ($query): void {
+                    $query->whereNull('v.verification_status')->orWhere('v.verification_status', 'PENDING');
+                })
                 ->distinct()
-                ->count('v.id_company');
+                ->count('c.id_company');
         }
 
         $companiesNotApproved = max(0, $totalCompanies - $verifiedCompanies);
@@ -197,31 +195,44 @@ class Dashboard extends Component
         $pendingCompanyRows = collect();
         if ($has('company_verifications') && $has('companies')) {
             $pendingCompanyRows = $this->latestCompanyVerificationQuery()
-                ->join('companies as c', 'c.id_company', '=', 'v.id_company')
                 ->leftJoin('users as u', 'u.id_user', '=', 'c.id_user')
-                ->where('v.verification_status', 'PENDING')
-                ->orderByDesc('v.id_verification')
+                ->where(function ($query): void {
+                    $query->whereNull('v.verification_status')->orWhere('v.verification_status', 'PENDING');
+                })
+                ->orderByDesc('c.created_at')
                 ->limit(5)
                 ->get([
                     'c.id_company', 'c.company_name', 'c.address', 'c.created_at',
-                    'u.full_name as pic_name', 'v.verification_status',
+                    'u.full_name as pic_name', DB::raw("COALESCE(v.verification_status, 'PENDING') as verification_status"),
                 ]);
         }
 
         $pendingJobRows = collect();
-        if ($has('jobs') && $has('job_details') && $has('companies')) {
-            $pendingJobRows = DB::table('jobs as j')
-                ->join('job_details as d', 'd.id_job', '=', 'j.id_job')
+        if ($has('jobs') && $has('companies')) {
+            $jobQueue = DB::table('jobs as j')
                 ->join('companies as c', 'c.id_company', '=', 'j.id_company')
-                ->leftJoin('users as u', 'u.id_user', '=', 'c.id_user')
-                ->whereIn('d.baak_review_status', ['PENDING', 'SUBMITTED', 'UNDER_REVIEW'])
-                ->orderByRaw('COALESCE(d.baak_review_submitted_at, j.created_at) DESC')
-                ->limit(5)
-                ->get([
-                    'j.id_job', 'j.title', 'j.status', 'j.created_at', 'j.location',
-                    'c.company_name', 'u.full_name as pic_name', 'd.quota_students',
-                    'd.conversion_sks', 'd.baak_review_status', 'd.baak_review_submitted_at',
-                ]);
+                ->leftJoin('users as u', 'u.id_user', '=', 'c.id_user');
+            $hasDetails = $has('job_details') && Schema::hasColumn('job_details', 'id_job');
+            if ($hasDetails) $jobQueue->leftJoin('job_details as d', 'd.id_job', '=', 'j.id_job');
+            $pendingStatuses = ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'PENDING_ADMIN', 'IN_REVIEW'];
+            if ($hasDetails && Schema::hasColumn('job_details', 'baak_review_status')) {
+                $jobQueue->where(function ($pending) use ($pendingStatuses): void {
+                    $pending->whereIn(DB::raw("UPPER(COALESCE(j.status, ''))"), $pendingStatuses)
+                        ->orWhereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), ''))"), $pendingStatuses);
+                });
+            } else {
+                $jobQueue->whereIn(DB::raw('UPPER(j.status)'), $pendingStatuses);
+            }
+            $jobQueue->orderByRaw($hasDetails && Schema::hasColumn('job_details', 'baak_review_submitted_at') ? 'COALESCE(d.baak_review_submitted_at, j.created_at) DESC' : 'j.created_at DESC');
+            $jobSelect = [
+                'j.id_job', 'j.title', 'j.status', 'j.created_at', 'j.location', 'c.company_name',
+                'u.full_name as pic_name',
+                $hasDetails && Schema::hasColumn('job_details', 'quota_students') ? 'd.quota_students' : DB::raw('NULL as quota_students'),
+                $hasDetails && Schema::hasColumn('job_details', 'conversion_sks') ? 'd.conversion_sks' : DB::raw('NULL as conversion_sks'),
+                $hasDetails && Schema::hasColumn('job_details', 'baak_review_status') ? 'd.baak_review_status' : DB::raw('NULL as baak_review_status'),
+                $hasDetails && Schema::hasColumn('job_details', 'baak_review_submitted_at') ? 'd.baak_review_submitted_at' : DB::raw('NULL as baak_review_submitted_at'),
+            ];
+            $pendingJobRows = $jobQueue->limit(5)->get($jobSelect);
         }
 
         return view('livewire.admin.dashboard', compact(

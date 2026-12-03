@@ -66,20 +66,20 @@
             </div>
             <div class="pp-actions">
                 <a class="pp-action" href="{{ route('student.portfolio.collection', ['student' => $student['id_student']]) }}">Lihat Semua Portofolio ↗</a>
-                @if($portfolio['figma_url'])<a class="pp-action" href="{{ $portfolio['figma_url'] }}" target="_blank" rel="noopener">Buka Figma ↗</a>@endif
-                @if($portfolio['demo_url'])<a class="pp-action" href="{{ $portfolio['demo_url'] }}" target="_blank" rel="noopener">Live Demo ↗</a>@endif
+                @if($portfolioData['figma_url'])<a class="pp-action" href="{{ $portfolioData['figma_url'] }}" target="_blank" rel="noopener">Buka Figma ↗</a>@endif
+                @if($portfolioData['demo_url'])<a class="pp-action" href="{{ $portfolioData['demo_url'] }}" target="_blank" rel="noopener">Live Demo ↗</a>@endif
             </div>
         </div>
 
-        <div class="pp-id">#PRT-{{ str_pad((string) $portfolio['id_portfolio'], 5, '0', STR_PAD_LEFT) }}</div>
+        <div class="pp-id">#PRT-{{ str_pad((string) $portfolioData['id_portfolio'], 5, '0', STR_PAD_LEFT) }}</div>
 
         <section class="pp-hero">
-            <div class="pp-badges"><span class="pp-badge">● PUBLIK &amp; TERKURASI</span><span class="pp-badge pp-badge-muted">Terbit / diperbarui {{ \Illuminate\Support\Carbon::parse($portfolio['updated_at'] ?? $portfolio['created_at'])->translatedFormat('F Y') }}</span></div>
-            <h1>{{ $portfolio['title'] }}</h1>
-            <p>{{ $portfolio['summary'] }}</p>
+            <div class="pp-badges"><span class="pp-badge">● PUBLIK</span><span class="pp-badge pp-badge-muted">Terbit / diperbarui {{ \Illuminate\Support\Carbon::parse($portfolioData['updated_at'] ?? $portfolioData['created_at'])->translatedFormat('F Y') }}</span></div>
+            <h1>{{ $portfolioData['title'] }}</h1>
+            <p>{{ $portfolioData['summary'] }}</p>
             <div class="pp-hero-meta">
-                <div class="pp-meta-box"><small>Mitra Industri / Klien</small><strong>{{ $portfolio['client_name'] ?: 'Proyek Mandiri Mahasiswa' }}</strong></div>
-                <div class="pp-meta-box"><small>Jenis Proyek &amp; Periode</small><strong>{{ $portfolio['execution_type'] }}{{ $portfolio['period_label'] ? ' • '.$portfolio['period_label'] : '' }}</strong></div>
+                <div class="pp-meta-box"><small>Mitra Industri / Klien</small><strong>{{ $portfolioData['client_name'] ?: 'Proyek Mandiri Mahasiswa' }}</strong></div>
+                <div class="pp-meta-box"><small>Jenis Proyek &amp; Periode</small><strong>{{ $portfolioData['execution_type'] }}{{ $portfolioData['period_label'] ? ' • '.$portfolioData['period_label'] : '' }}</strong></div>
             </div>
         </section>
 
@@ -88,30 +88,30 @@
                 <section class="pp-card">
                     <div class="pp-cover">
                         @if($coverAvailable)
-                            <img src="{{ route('student.portfolio.thumbnail', ['portfolio' => $portfolio['id_portfolio']]) }}" alt="Cover {{ $portfolio['title'] }}">
+                            <img src="{{ route('student.portfolio.thumbnail', ['portfolio' => $portfolioData['id_portfolio']]) }}" alt="Cover {{ $portfolioData['title'] }}">
                         @else
-                            <div class="pp-cover-fallback">{{ $portfolio['title'] }}<small style="display:block;font-size:11px;font-weight:500;margin-top:9px">Thumbnail proyek belum tersedia</small></div>
+                            <div class="pp-cover-fallback">{{ $portfolioData['title'] }}<small style="display:block;font-size:11px;font-weight:500;margin-top:9px">Thumbnail proyek belum tersedia</small></div>
                         @endif
                     </div>
                     <div class="pp-cover-actions">
-                        @if($portfolio['figma_url'])<a class="pp-action" href="{{ $portfolio['figma_url'] }}" target="_blank" rel="noopener">Buka Figma Prototype ↗</a>@endif
-                        @if($portfolio['demo_url'])<a class="pp-action" href="{{ $portfolio['demo_url'] }}" target="_blank" rel="noopener">Live Demo ↗</a>@endif
-                        @if($portfolio['github_url'])<a class="pp-action" href="{{ $portfolio['github_url'] }}" target="_blank" rel="noopener">Source Code ↗</a>@endif
+                        @if($portfolioData['figma_url'])<a class="pp-action" href="{{ $portfolioData['figma_url'] }}" target="_blank" rel="noopener">Buka Figma Prototype ↗</a>@endif
+                        @if($portfolioData['demo_url'])<a class="pp-action" href="{{ $portfolioData['demo_url'] }}" target="_blank" rel="noopener">Live Demo ↗</a>@endif
+                        @if($portfolioData['github_url'])<a class="pp-action" href="{{ $portfolioData['github_url'] }}" target="_blank" rel="noopener">Source Code ↗</a>@endif
                     </div>
                 </section>
 
                 <section class="pp-stat-grid">
                     <div class="pp-stat"><small>Karya Terbit Mahasiswa</small><strong>{{ $publishedCount }}</strong><span>Portofolio yang sudah dipublikasikan di POLAR</span></div>
-                    <div class="pp-stat"><small>Skor Kurasi</small><strong>{{ $portfolio['review_score'] !== null ? number_format((float) $portfolio['review_score'], 1) : '—' }}</strong><span>{{ $portfolio['review_score'] !== null ? 'Nilai review yang tercatat' : 'Belum ada nilai kurasi tercatat' }}</span></div>
-                    <div class="pp-stat"><small>Status Publikasi</small><strong style="font-size:16px">Terbit Publik</strong><span>Sudah disetujui untuk tampilan publik</span></div>
+                    <div class="pp-stat"><small>Skor Portofolio</small><strong>{{ $portfolioData['review_score'] !== null ? number_format((float) $portfolioData['review_score'], 1) : '—' }}</strong><span>{{ $portfolioData['review_score'] !== null ? 'Penilaian portofolio yang tercatat' : 'Belum ada penilaian yang tercatat' }}</span></div>
+                    <div class="pp-stat"><small>Status Publikasi</small><strong style="font-size:16px">Terbit Publik</strong><span>Diterbitkan langsung oleh mahasiswa</span></div>
                 </section>
 
                 <section class="pp-card">
                     <h2 class="pp-section-title">Latar Belakang &amp; Rumusan Masalah</h2>
-                    <div class="pp-prose">{{ $portfolio['summary'] }}</div>
+                    <div class="pp-prose">{{ $portfolioData['summary'] }}</div>
                     <div class="pp-role-panel">
                         <h3>◉ Peran &amp; Tanggung Jawab Utama Mahasiswa</h3>
-                        <div class="pp-prose">{{ $portfolio['responsibilities'] }}</div>
+                        <div class="pp-prose">{{ $portfolioData['responsibilities'] }}</div>
                     </div>
                     <div style="margin-top:18px">
                         <h3 style="font-size:12px;margin:0 0 10px">Teknologi &amp; Metodologi yang Digunakan</h3>
@@ -126,8 +126,8 @@
                         <h2 class="pp-section-title">Cuplikan Antarmuka &amp; Dokumentasi</h2>
                         <div class="pp-gallery">
                             @foreach($gallery as $media)
-                                <a href="{{ route('student.portfolio.media', ['portfolio' => $portfolio['id_portfolio'], 'media' => $media['id_media']]) }}" target="_blank" rel="noopener">
-                                    <img src="{{ route('student.portfolio.media', ['portfolio' => $portfolio['id_portfolio'], 'media' => $media['id_media']]) }}" alt="Cuplikan portofolio">
+                                <a href="{{ route('student.portfolio.media', ['portfolio' => $portfolioData['id_portfolio'], 'media' => $media['id_media']]) }}" target="_blank" rel="noopener">
+                                    <img src="{{ route('student.portfolio.media', ['portfolio' => $portfolioData['id_portfolio'], 'media' => $media['id_media']]) }}" alt="Cuplikan portofolio">
                                 </a>
                             @endforeach
                         </div>
@@ -137,10 +137,10 @@
                 <section class="pp-card">
                     <h2 class="pp-section-title">Tautan Langsung &amp; Berkas Karya</h2>
                     <div class="pp-link-grid">
-                        @if($portfolio['figma_url'])<a class="pp-link" href="{{ $portfolio['figma_url'] }}" target="_blank" rel="noopener"><strong>Interactive Figma</strong><small>Hi-Fi Flow &amp; Design Prototype ↗</small></a>@endif
-                        @if($portfolio['github_url'])<a class="pp-link" href="{{ $portfolio['github_url'] }}" target="_blank" rel="noopener"><strong>Source Code GitHub</strong><small>Repository proyek ↗</small></a>@endif
-                        @if($portfolio['demo_url'])<a class="pp-link" href="{{ $portfolio['demo_url'] }}" target="_blank" rel="noopener"><strong>Live Demo</strong><small>Website / aplikasi berjalan ↗</small></a>@endif
-                        @if($portfolio['report_path'] && \Illuminate\Support\Facades\Storage::disk('local')->exists($portfolio['report_path']))<a class="pp-link" href="{{ route('student.portfolio.report', ['portfolio' => $portfolio['id_portfolio']]) }}"><strong>Dokumen Laporan</strong><small>Unduh laporan karya ↧</small></a>@endif
+                        @if($portfolioData['figma_url'])<a class="pp-link" href="{{ $portfolioData['figma_url'] }}" target="_blank" rel="noopener"><strong>Interactive Figma</strong><small>Hi-Fi Flow &amp; Design Prototype ↗</small></a>@endif
+                        @if($portfolioData['github_url'])<a class="pp-link" href="{{ $portfolioData['github_url'] }}" target="_blank" rel="noopener"><strong>Source Code GitHub</strong><small>Repository proyek ↗</small></a>@endif
+                        @if($portfolioData['demo_url'])<a class="pp-link" href="{{ $portfolioData['demo_url'] }}" target="_blank" rel="noopener"><strong>Live Demo</strong><small>Website / aplikasi berjalan ↗</small></a>@endif
+                        @if($portfolioData['report_path'] && \Illuminate\Support\Facades\Storage::disk('local')->exists($portfolioData['report_path']))<a class="pp-link" href="{{ route('student.portfolio.report', ['portfolio' => $portfolioData['id_portfolio']]) }}"><strong>Dokumen Laporan</strong><small>Unduh laporan karya ↧</small></a>@endif
                     </div>
                 </section>
             </main>
@@ -162,8 +162,8 @@
                 <section class="pp-card">
                     <h2 style="font-size:15px;margin:0 0 12px">Statistik Portofolio</h2>
                     <div class="pp-side-stat"><span>Total Karya Terbit</span><strong>{{ $publishedCount }} karya</strong></div>
-                    @if($portfolio['review_score'] !== null)<div class="pp-side-stat"><span>Skor Kurasi Karya</span><strong>{{ number_format((float) $portfolio['review_score'], 1) }}/100</strong></div>@endif
-                    <div class="pp-note" style="margin-top:13px">Karya ini telah disetujui untuk ditampilkan secara publik pada portal POLAR. Isi halaman bersumber dari data portofolio mahasiswa.</div>
+                    @if($portfolioData['review_score'] !== null)<div class="pp-side-stat"><span>Skor Portofolio Karya</span><strong>{{ number_format((float) $portfolioData['review_score'], 1) }}/100</strong></div>@endif
+                    <div class="pp-note" style="margin-top:13px">Karya ini diterbitkan langsung oleh mahasiswa dan dapat dilihat secara publik pada portal POLAR. Isi halaman bersumber dari data portofolio mahasiswa.</div>
                 </section>
             </aside>
         </div>

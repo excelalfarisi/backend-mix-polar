@@ -48,6 +48,17 @@
         ->take(2)
         ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
         ->implode('');
+
+    if (empty($company['pic_photo_url']) && !empty($company['id'])) {
+        $sidebarUserId = $company['user_id'] ?? ($sidebarAuthUser?->id_user ?? $sidebarAuthUser?->getAuthIdentifier());
+        if ($sidebarUserId && \Illuminate\Support\Facades\Schema::hasTable('company_account_profiles')) {
+            $sidebarPhotoPath = \Illuminate\Support\Facades\DB::table('company_account_profiles')
+                ->where('id_company', $company['id'])
+                ->where('id_user', $sidebarUserId)
+                ->value('profile_photo');
+            $company['pic_photo_url'] = \App\Support\CompanyAccountPhoto::url($sidebarPhotoPath, $company['id'], $sidebarUserId);
+        }
+    }
 @endphp
 <aside class="company-sidebar">
     <a class="company-brand" href="{{ route('company.dashboard') }}">
@@ -58,16 +69,22 @@
         <a href="{{ route('company.dashboard') }}" class="company-nav-link {{ $activeMenu === 'home' ? 'active' : '' }}"><x-polar-icon name="home"/><span>Beranda</span></a>
         <a href="{{ route('company.jobs.management') }}" class="company-nav-link {{ $activeMenu === 'jobs' ? 'active' : '' }}"><x-polar-icon name="briefcase"/><span>Manajemen Lowongan</span></a>
         <a href="{{ route('company.module', ['section' => 'talenta']) }}" class="company-nav-link {{ $activeMenu === 'talent' ? 'active' : '' }}"><x-polar-icon name="user-cog"/><span>Pencarian Talenta</span></a>
-        <a href="{{ route('company.freelance') }}" class="company-nav-link {{ $activeMenu === 'freelance' ? 'active' : '' }}"><x-polar-icon name="briefcase"/><span>Jasa Freelance Mahasiswa</span></a>
+        <a href="{{ route('company.freelance') }}" class="company-nav-link {{ $activeMenu === 'freelance' ? 'active' : '' }}"><x-polar-icon name="code"/><span>Freelance</span></a>
         <a href="{{ route('company.messages') }}" class="company-nav-link {{ $activeMenu === 'messages' ? 'active' : '' }}"><x-polar-icon name="message"/><span>Chat / Pesan</span></a>
-        <a href="{{ route('company.module', ['section' => 'notifikasi']) }}" class="company-nav-link {{ $activeMenu === 'notifications' ? 'active' : '' }}"><x-polar-icon name="bell"/><span>Notifikasi</span></a>
         <a href="{{ route('company.module', ['section' => 'profil']) }}" class="company-nav-link {{ $activeMenu === 'profile' ? 'active' : '' }}"><x-polar-icon name="building"/><span>Profil Perusahaan</span></a>
         <a href="{{ route('company.module', ['section' => 'bantuan']) }}" class="company-nav-link {{ $activeMenu === 'support' ? 'active' : '' }}"><x-polar-icon name="clipboard"/><span>Pusat Bantuan &amp; Laporan</span></a>
     </nav>
     <div class="company-sidebar-profile">
         <div class="company-sidebar-company"><strong>{{ $sidebarCompanyName }}</strong><small>{{ $sidebarCompanyAddress }}</small></div>
         <span class="company-verification {{ !empty($company['verified']) ? 'approved' : '' }}">{{ !empty($company['verified']) ? '✓ Perusahaan Terverifikasi' : ($company['verification_status'] ?? 'Status verifikasi') }}</span>
-        <div class="company-sidebar-person"><span class="company-person-avatar">{{ $sidebarPicInitials !== '' ? $sidebarPicInitials : 'PIC' }}</span><span><strong>{{ $sidebarPicName }}</strong><small>{{ $company['pic_email'] ?? 'Pengelola akun perusahaan' }}</small></span></div>
+        <div class="company-sidebar-person"><span class="company-person-avatar">
+            @if(!empty($company['pic_photo_url']))
+                <img src="{{ $company['pic_photo_url'] }}" alt="Foto {{ $sidebarPicName }}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                <span hidden>{{ $sidebarPicInitials !== '' ? $sidebarPicInitials : 'PIC' }}</span>
+            @else
+                {{ $sidebarPicInitials !== '' ? $sidebarPicInitials : 'PIC' }}
+            @endif
+        </span><span><strong>{{ $sidebarPicName }}</strong><small>{{ $company['pic_email'] ?? 'Pengelola akun perusahaan' }}</small></span></div>
     </div>
     <x-polar-logout-button />
 </aside>

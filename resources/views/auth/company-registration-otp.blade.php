@@ -4,7 +4,8 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f8ff">
     <title>Verifikasi Email Perusahaan | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-company-auth.css') }}?v=20261125-company-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-company-auth.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="pco-page">
     @include('auth.partials.company-header')
@@ -13,9 +14,9 @@
         <section class="pco-copy pco-registration-otp-copy">
             <span class="pco-pill pco-pill-strong">▣ VERIFIKASI PENDAFTARAN MITRA</span>
             <h1>Verifikasi Email Perusahaan</h1>
-            <p>Kode verifikasi 6-digit telah dikirimkan secara otomatis ke alamat email resmi perwakilan (PIC) institusi Anda.</p>
-            <div class="pco-email-confirm-card"><span>✉</span><div><small>Email Terdaftar PIC</small><strong>{{ $destination }}</strong></div><b>Terkirim</b></div>
-            <div class="pco-email-hint">ⓘ Pastikan untuk memeriksa folder <strong>Kotak Masuk</strong> atau <strong>Spam</strong> surel perusahaan Anda.</div>
+            <p>Kode verifikasi 6-digit telah dikirimkan secara otomatis ke alamat email aktif PIC yang Anda daftarkan, termasuk Gmail pribadi.</p>
+            <div class="pco-email-confirm-card"><span>✉</span><div><small>Email Aktif PIC</small><strong>{{ $destination }}</strong></div><b>Terkirim</b></div>
+            <div class="pco-email-hint">ⓘ Pastikan untuk memeriksa folder <strong>Kotak Masuk</strong> atau <strong>Spam</strong> email Anda.</div>
             <div class="pco-security-banner"><span>◆</span><div><strong>Protokol Keamanan Terenkripsi</strong><p>Sesi terenkripsi &amp; terlindungi protokol TLS 1.3 Politeknik Negeri Lampung untuk mencegah pendaftaran tidak terotorisasi.</p></div></div>
             <ul class="pco-otp-rules"><li>Kode hanya berlaku selama <strong>10 menit</strong> setelah permintaan dibuat.</li><li>Jangan berikan kode OTP kepada pihak mana pun demi menjaga integritas data kemitraan.</li></ul>
         </section>
@@ -24,11 +25,11 @@
             <section class="pco-card pco-register-otp-card pco-register-success-card">
                 <span class="pco-success-check">✓</span><span class="pco-success-pill">✓ EMAIL PIC TERVERIFIKASI</span>
                 <h2>Permohonan Akun Diterima</h2>
-                <p class="pco-card-intro">Email perusahaan berhasil diverifikasi. Akun <strong>{{ $success['company_name'] }}</strong> telah masuk ke daftar pemeriksaan Admin POLAR.</p>
+                <p class="pco-card-intro">Email PIC berhasil diverifikasi. Permohonan akun <strong>{{ $success['company_name'] }}</strong> sudah diteruskan ke antrean pemeriksaan Admin POLAR.</p>
                 <div class="pco-pending-panel"><span>◷</span><div><strong>Menunggu Verifikasi Admin</strong><small>Status akun: PENDING REVIEW</small></div></div>
-                <p class="pco-review-copy">Tim Admin POLAR akan memeriksa data perusahaan dan PIC. Pemberitahuan hasil pemeriksaan akan dikirim melalui email perusahaan.</p>
+                <p class="pco-review-copy">Admin POLAR akan memeriksa data perusahaan dan PIC. Akun tetap berstatus menunggu persetujuan dan belum bisa login sampai Admin menyetujui pendaftaran. Hasil pemeriksaan dikirim ke email PIC yang didaftarkan.</p>
                 @if ($success['notification_sent'] ?? false)
-                    <div class="pco-alert pco-alert-success">Email konfirmasi permohonan telah dikirim ke {{ $success['email'] }}.</div>
+                    <div class="pco-alert pco-alert-success">Pemberitahuan permohonan telah dikirim ke {{ $success['email'] }}.</div>
                 @else
                     <div class="pco-alert pco-alert-warning">Permohonan sudah tersimpan. Pengiriman email belum berhasil; Admin tetap dapat memeriksa permohonan di Portal Admin.</div>
                 @endif

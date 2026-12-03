@@ -22,3 +22,39 @@
 
 /* Live unread notification counter shared with the student database feed. */
 .notification-button .notification-count{position:absolute;right:-7px;top:-7px;min-width:17px;width:auto;height:17px;padding:0 4px;display:grid;place-items:center;background:#d62727;color:#fff;border:2px solid #fff;border-radius:99px;font-size:9px;font-weight:800;line-height:1;box-sizing:border-box}
+
+.conversation-avatar,.chat-avatar,.message-mini-avatar{overflow:hidden;position:relative}.conversation-avatar img,.chat-avatar img,.message-mini-avatar img{width:100%;height:100%;object-fit:cover;display:block}.conversation-avatar>span[hidden],.chat-avatar>span[hidden],.message-mini-avatar>span[hidden]{display:none!important}
+
+/* POLAR brand identity update — logo resmi dari pemilik proyek */
+.brand-mark,
+.company-brand-mark,
+.client-brand-mark,
+.admin-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.pa-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    background-color: #f5f9fc !important;
+    background-image: url("../images/polar-brand-logo.jpeg") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: cover !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.brand-mark svg,
+.company-brand-mark svg,
+.client-brand-mark svg,
+.admin-brand-mark svg,
+.ps-brand-mark svg,
+.pco-brand-mark svg,
+.pa-brand-mark svg,
+.plc-brand-mark svg,
+.pl-brand-mark svg {
+    display: none !important;
+}

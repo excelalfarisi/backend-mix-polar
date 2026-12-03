@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Company;
 
+use App\Support\CompanyLogoUrl;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,10 @@ class JobManagement extends Component
     public function mount(): void
     {
         $this->resolveCompany();
+        $requestedFilter = (string) request()->query('filter', 'all');
+        if (in_array($requestedFilter, ['all', 'active', 'pending', 'revision', 'draft', 'closed'], true)) {
+            $this->filter = $requestedFilter;
+        }
     }
 
     private function resolveCompany(): void
@@ -45,7 +50,7 @@ class JobManagement extends Component
         $company = DB::table('companies as c')
             ->join('users as u', 'u.id_user', '=', 'c.id_user')
             ->where('c.id_user', $userId)
-            ->first(['c.id_company', 'c.company_name', 'c.address', 'c.logo', 'u.full_name as pic_name']);
+            ->first(['c.id_company', 'c.company_name', 'c.address', 'c.logo', 'c.updated_at', 'u.full_name as pic_name']);
 
         abort_unless($company, 403, 'Profil perusahaan belum terdaftar.');
 
@@ -59,6 +64,7 @@ class JobManagement extends Component
             'name' => (string) $company->company_name,
             'address' => (string) ($company->address ?? ''),
             'logo' => $company->logo,
+            'logo_url' => CompanyLogoUrl::make($company->logo ?? null, (int) $company->id_company, $company->updated_at ?? null),
             'pic_name' => (string) ($company->pic_name ?? 'PIC Perusahaan'),
             'verification_status' => (string) ($verification ?? 'BELUM DIVERIFIKASI'),
             'verified' => $verification === 'APPROVED',
@@ -72,7 +78,7 @@ class JobManagement extends Component
 
     public function setFilter(string $filter): void
     {
-        abort_unless(in_array($filter, ['all', 'active', 'pending', 'draft', 'closed'], true), 422);
+        abort_unless(in_array($filter, ['all', 'active', 'pending', 'revision', 'draft', 'closed'], true), 422);
         $this->filter = $filter;
         $this->resetPage();
     }
@@ -89,14 +95,33 @@ class JobManagement extends Component
         $counts = [
             'all' => (clone $base)->count(),
             'active' => (clone $base)->where('j.status', 'PUBLISHED')
-                ->where(fn ($query) => $query->whereNull('j.deadline')->orWhere('j.deadline', '>=', $today))->count(),
+                ->where(fn ($query) => $query->whereNull('j.deadline')->orWhere('j.deadline', '>=', $today))
+                ->when(Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'baak_review_status'), function ($query): void {
+                    $query->whereNotExists(function ($details): void {
+                        $details->selectRaw('1')->from('job_details as jd_not_approved')
+                            ->whereColumn('jd_not_approved.id_job', 'j.id_job')
+                            ->whereNotNull('jd_not_approved.baak_review_status')
+                            ->whereRaw("UPPER(TRIM(jd_not_approved.baak_review_status)) <> 'APPROVED'");
+                    });
+                })->count(),
             'pending' => (clone $base)->where(function ($query) {
-                $query->whereIn('j.status', ['PENDING', 'PENDING_REVIEW', 'UNDER_REVIEW']);
+                $pendingStatuses = ['PENDING', 'SUBMITTED', 'PENDING_REVIEW', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_ADMIN', 'IN_REVIEW'];
+                $query->whereIn(DB::raw("UPPER(COALESCE(j.status, ''))"), $pendingStatuses);
                 if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'baak_review_status')) {
-                    $query->orWhereExists(function ($details) {
+                    $query->orWhereExists(function ($details) use ($pendingStatuses) {
                         $details->selectRaw('1')->from('job_details as jd_pending')
                             ->whereColumn('jd_pending.id_job', 'j.id_job')
-                            ->where('jd_pending.baak_review_status', 'PENDING');
+                            ->whereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(jd_pending.baak_review_status), ''), ''))"), $pendingStatuses);
+                    });
+                }
+            })->count(),
+            'revision' => (clone $base)->where(function ($query): void {
+                $query->whereRaw("UPPER(TRIM(COALESCE(j.status, ''))) = 'REVISION_REQUESTED'");
+                if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'baak_review_status')) {
+                    $query->orWhereExists(function ($details): void {
+                        $details->selectRaw('1')->from('job_details as jd_revision')
+                            ->whereColumn('jd_revision.id_job', 'j.id_job')
+                            ->whereRaw("UPPER(TRIM(COALESCE(jd_revision.baak_review_status, ''))) = 'REVISION_REQUESTED'");
                     });
                 }
             })->count(),
@@ -118,10 +143,12 @@ class JobManagement extends Component
             $query->leftJoin('job_details as jd', 'jd.id_job', '=', 'j.id_job');
             $query->addSelect(
                 Schema::hasColumn('job_details', 'employment_type') ? 'jd.employment_type' : DB::raw('NULL as employment_type'),
-                Schema::hasColumn('job_details', 'contract_duration') ? 'jd.contract_duration' : DB::raw('NULL as contract_duration')
+                Schema::hasColumn('job_details', 'contract_duration') ? 'jd.contract_duration' : DB::raw('NULL as contract_duration'),
+                Schema::hasColumn('job_details', 'baak_review_status') ? 'jd.baak_review_status' : DB::raw('NULL as baak_review_status'),
+                Schema::hasColumn('job_details', 'baak_review_note') ? 'jd.baak_review_note' : DB::raw('NULL as baak_review_note')
             );
         } else {
-            $query->addSelect(DB::raw('NULL as employment_type'), DB::raw('NULL as contract_duration'));
+            $query->addSelect(DB::raw('NULL as employment_type'), DB::raw('NULL as contract_duration'), DB::raw('NULL as baak_review_status'), DB::raw('NULL as baak_review_note'));
         }
 
         if (Schema::hasTable('job_applications')) {
@@ -137,11 +164,25 @@ class JobManagement extends Component
 
         if ($this->filter === 'active') {
             $query->where('j.status', 'PUBLISHED')->where(fn ($q) => $q->whereNull('j.deadline')->orWhere('j.deadline', '>=', $today));
+            if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'baak_review_status')) {
+                $query->where(function ($review): void {
+                    $review->whereNull('jd.baak_review_status')
+                        ->orWhereRaw("UPPER(TRIM(jd.baak_review_status)) = 'APPROVED'");
+                });
+            }
         } elseif ($this->filter === 'pending') {
             $query->where(function ($q) {
-                $q->whereIn('j.status', ['PENDING', 'PENDING_REVIEW', 'UNDER_REVIEW']);
+                $pendingStatuses = ['PENDING', 'SUBMITTED', 'PENDING_REVIEW', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_ADMIN', 'IN_REVIEW'];
+                $q->whereIn(DB::raw("UPPER(COALESCE(j.status, ''))"), $pendingStatuses);
                 if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'baak_review_status')) {
-                    $q->orWhere('jd.baak_review_status', 'PENDING');
+                    $q->orWhereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(jd.baak_review_status), ''), ''))"), $pendingStatuses);
+                }
+            });
+        } elseif ($this->filter === 'revision') {
+            $query->where(function ($q): void {
+                $q->whereRaw("UPPER(TRIM(COALESCE(j.status, ''))) = 'REVISION_REQUESTED'");
+                if (Schema::hasTable('job_details') && Schema::hasColumn('job_details', 'baak_review_status')) {
+                    $q->orWhereRaw("UPPER(TRIM(COALESCE(jd.baak_review_status, ''))) = 'REVISION_REQUESTED'");
                 }
             });
         } elseif ($this->filter === 'draft') {
@@ -160,7 +201,9 @@ class JobManagement extends Component
 
         $jobs = $query->orderByDesc('j.created_at')->paginate(8);
 
-        return view('livewire.company.job-management', compact('jobs', 'counts'))
+        // Pass companyData to the Livewire component view as well as the layout.
+        // The page header reads the organization name/logo directly from this variable.
+        return view('livewire.company.job-management', compact('jobs', 'counts') + ['companyData' => $this->companyData])
             ->layout('layouts.company', [
                 'activeMenu' => 'jobs',
                 'pageTitle' => 'Manajemen Lowongan',

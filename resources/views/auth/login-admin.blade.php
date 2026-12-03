@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f8ff">
     <title>Login Administrator | POLAR Gateway</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-admin-login.css') }}?v=20261125-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-admin-login.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="pa-page">
     <header class="pa-header">
         <a class="pa-brand" href="{{ route('admin.login') }}" aria-label="POLAR Gateway Administrator">
-            <span class="pa-brand-mark">P</span>
+            <span class="pa-brand-mark" aria-hidden="true"><img src="{{ asset('images/polar-brand-logo.jpeg') }}" alt="" width="48" height="48" decoding="async"></span>
             <span class="pa-brand-copy">
                 <span class="pa-brand-name">POLAR <b>GATEWAY</b></span>
                 <small>Politeknik Negeri Lampung</small>

@@ -2,6 +2,10 @@
 
 namespace App\Livewire\Company;
 
+use App\Support\CompanyAccountPhoto;
+use App\Livewire\Concerns\ManagesStakeholderFinancialAccounts;
+use App\Support\CompanyLogoUrl;
+use App\Support\StudentProfilePhoto;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +21,7 @@ use Livewire\WithFileUploads;
 class Module extends Component
 {
     use WithFileUploads;
+    use ManagesStakeholderFinancialAccounts;
 
     public string $section = '';
     public string $search = '';
@@ -65,6 +70,7 @@ class Module extends Component
     public string $accountDepartment = '';
     public string $accountLinkedin = '';
     public $picPhotoUpload = null;
+    public $companyLogoUpload = null;
     public string $collaboratorEmail = '';
     public string $collaboratorTitle = '';
     public string $collaboratorPermission = 'REVIEW_ONLY';
@@ -82,7 +88,6 @@ class Module extends Component
     public string $securityNotice = '';
     public string $securityNoticeType = 'success';
     public $coverUpload = null;
-    public $legalDocumentUpload = null;
 
     // Pusat laporan
     public string $reportFilter = 'all';
@@ -152,7 +157,7 @@ class Module extends Component
 
         $companySelect = [
                 'c.id_company', 'c.id_user', 'c.company_name', 'c.description', 'c.address',
-                'c.phone', 'c.website', 'c.logo', 'u.full_name as pic_name',
+                'c.phone', 'c.website', 'c.logo', 'c.updated_at', 'u.full_name as pic_name',
                 'u.email as pic_email', 'u.phone as pic_phone',
             ];
         if (Schema::hasColumn('companies', 'cover_image')) $companySelect[] = 'c.cover_image';
@@ -172,6 +177,9 @@ class Module extends Component
 
         $this->companyId = (int) $company->id_company;
         $this->companyUserId = (int) $userId;
+        $picPhotoPath = Schema::hasTable('company_account_profiles')
+            ? DB::table('company_account_profiles')->where('id_company', $this->companyId)->where('id_user', $this->companyUserId)->value('profile_photo')
+            : null;
         $this->companyData = [
             'id' => $this->companyId,
             'user_id' => $this->companyUserId,
@@ -181,6 +189,8 @@ class Module extends Component
             'phone' => (string) ($company->phone ?? ''),
             'website' => (string) ($company->website ?? ''),
             'logo' => $company->logo,
+            'logo_url' => CompanyLogoUrl::make($company->logo ?? null, $this->companyId, $company->updated_at ?? null),
+            'pic_photo_url' => CompanyAccountPhoto::url($picPhotoPath, $this->companyId, $this->companyUserId),
             'cover' => $company->cover_image ?? null,
             'pic_name' => (string) ($company->pic_name ?: 'PIC Perusahaan'),
             'pic_email' => (string) ($company->pic_email ?? ''),
@@ -332,12 +342,14 @@ class Module extends Component
 
     public function setProfileTab(string $tab): void
     {
-        abort_unless(in_array($tab, ['company', 'account', 'security'], true), 422);
+        abort_unless(in_array($tab, ['company', 'account'], true), 422);
+        $this->ensureCompanyResolved();
         $this->profileTab = $tab;
         $this->notice = '';
-        $this->securityNotice = '';
-        if ($tab === 'account') $this->fillAccountForm(true);
-        if ($tab === 'security') $this->twoFactorRecoveryCodes = [];
+        if ($tab === 'account') {
+            $this->fillAccountForm(true);
+            $this->loadFinancialAccountsForCurrentOwner();
+        }
     }
 
     private function fillAccountForm(bool $refresh = false): void
@@ -363,6 +375,19 @@ class Module extends Component
     }
 
     public string $accountPicPhoto = '';
+
+    protected function financialAccountOwnerContext(): ?array
+    {
+        $this->ensureCompanyResolved();
+        if (! $this->companyId || ! $this->companyUserId) return null;
+
+        return [
+            'owner_type' => 'COMPANY',
+            'owner_id' => (int) $this->companyId,
+            'owner_user_id' => (int) $this->companyUserId,
+            'default_holder' => (string) ($this->accountPicName ?: ($this->companyData['pic_name'] ?? '')),
+        ];
+    }
 
     public function saveAccountProfile(): void
     {
@@ -664,6 +689,25 @@ class Module extends Component
         $this->notice = 'Informasi perusahaan berhasil disimpan.';
     }
 
+    public function saveCompanyLogo(): void
+    {
+        $this->ensureCompanyResolved();
+        $this->validate([
+            'companyLogoUpload' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $path = $this->companyLogoUpload->storePublicly('company-logos/'.$this->companyId, 'public');
+        DB::table('companies')->where('id_company', $this->companyId)->update([
+            'logo' => $path,
+            'updated_at' => now(),
+        ]);
+
+        $this->companyLogoUpload = null;
+        $this->companyData = [];
+        $this->resolveCompany();
+        $this->notice = 'Logo perusahaan berhasil diperbarui.';
+    }
+
     public function saveCompanyCover(): void
     {
         $this->ensureCompanyResolved();
@@ -677,19 +721,6 @@ class Module extends Component
         $this->notice = 'Sampul profil perusahaan berhasil diperbarui.';
     }
 
-    public function uploadLegalDocument(): void
-    {
-        $this->ensureCompanyResolved();
-        abort_unless(Schema::hasTable('company_legal_documents'), 503, 'Tabel dokumen legal belum tersedia. Import database/polar_detail_support.sql.');
-        $this->validate(['legalDocumentUpload' => ['required', 'file', 'mimes:pdf', 'max:15360']]);
-        $path = $this->legalDocumentUpload->storePublicly('company-legal-documents/'.$this->companyId, 'public');
-        DB::table('company_legal_documents')->updateOrInsert(
-            ['id_company' => $this->companyId, 'document_type' => 'Addendum / Pembaruan SK'],
-            ['document_number' => null, 'verification_status' => 'PENDING', 'valid_until' => null, 'document_url' => $path, 'updated_at' => now(), 'created_at' => now()]
-        );
-        $this->legalDocumentUpload = null;
-        $this->notice = 'Dokumen legal berhasil diunggah dan menunggu verifikasi Admin.';
-    }
 
     public function showNewChatInfo(): void
     {
@@ -1317,8 +1348,11 @@ class Module extends Component
                 ->get(['ss.id_student', 'sk.name']);
             foreach ($studentSkillRows as $skillRow) {
                 $studentKey = (string) $skillRow->id_student;
-                $skillName = trim((string) $skillRow->name);
-                if ($skillName !== '' && ! in_array($skillName, $skillsByStudent[$studentKey] ?? [], true)) {
+                // Skill name yang terlalu panjang biasanya merupakan data teks uji/hasil tempel,
+                // bukan nama keahlian. Abaikan dari filter dan kartu agar tidak merusak layout.
+                $skillName = trim(preg_replace('/\s+/u', ' ', (string) $skillRow->name) ?? '');
+                if ($skillName !== '' && mb_strlen($skillName) <= 48
+                    && ! in_array($skillName, $skillsByStudent[$studentKey] ?? [], true)) {
                     $skillsByStudent[$studentKey][] = $skillName;
                     $allSkills[$skillName] = true;
                 }
@@ -1335,9 +1369,9 @@ class Module extends Component
                     'summary' => $portfolio->summary, 'tech' => $portfolio->tech_stack,
                     'thumbnail' => $portfolio->thumbnail_path, 'score' => $portfolio->review_score,
                 ];
-                foreach (preg_split('/[,;\n]+/', (string) $portfolio->tech_stack) as $skill) {
-                    $skill = trim($skill);
-                    if ($skill !== '') $allSkills[$skill] = true;
+                foreach (preg_split('/[,;|\n]+/', (string) $portfolio->tech_stack) as $skill) {
+                    $skill = trim(preg_replace('/\s+/u', ' ', $skill) ?? '');
+                    if ($skill !== '' && mb_strlen($skill) <= 48) $allSkills[$skill] = true;
                 }
             }
         }
@@ -1355,9 +1389,9 @@ class Module extends Component
             $portfolios = $portfolioMap[(string) $row->id_student] ?? [];
             $skills = $skillsByStudent[(string) $row->id_student] ?? [];
             foreach ($portfolios as $portfolio) {
-                foreach (preg_split('/[,;\n]+/', (string) $portfolio['tech']) as $skill) {
-                    $skill = trim($skill);
-                    if ($skill !== '' && ! in_array($skill, $skills, true)) $skills[] = $skill;
+                foreach (preg_split('/[,;|\n]+/', (string) $portfolio['tech']) as $skill) {
+                    $skill = trim(preg_replace('/\s+/u', ' ', $skill) ?? '');
+                    if ($skill !== '' && mb_strlen($skill) <= 48 && ! in_array($skill, $skills, true)) $skills[] = $skill;
                 }
             }
             $scoreValues = collect($portfolios)->pluck('score')->filter(fn ($score) => $score !== null)->map(fn ($score) => (float) $score);
@@ -1375,6 +1409,7 @@ class Module extends Component
                 'location' => (string) ($row->profile_domicile ?: $row->domicile ?: 'Domisili belum diisi'),
                 'bio' => (string) ($row->profile_bio ?: $row->bio ?: ''),
                 'photo' => $row->profile_photo,
+                'photo_url' => StudentProfilePhoto::url($row->profile_photo ?? null, $studentId),
                 'cv_available' => $cvAvailable,
                 'saved' => in_array($studentId, $savedStudentIds, true),
                 'ready' => $cvAvailable && $portfolioCount > 0,
@@ -1485,9 +1520,11 @@ class Module extends Component
             ? DB::table('job_applications as ja')->join('jobs as j', 'j.id_job', '=', 'ja.id_job')->where('j.id_company', $this->companyId)->distinct('ja.id_student')->count('ja.id_student')
             : 0;
         $documents = Schema::hasTable('company_legal_documents')
-            ? DB::table('company_legal_documents')->where('id_company', $this->companyId)->orderBy('document_type')->get()->map(fn ($doc) => [
-                'type' => $doc->document_type, 'number' => $doc->document_number, 'status' => $doc->verification_status,
-                'valid_until' => $doc->valid_until, 'url' => $doc->document_url,
+            ? DB::table('company_legal_documents')->where('id_company', $this->companyId)->whereNotNull('document_url')->orderBy('document_type')->get()->map(fn ($doc) => [
+                'id' => (int) $doc->id_company_document,
+                'type' => $doc->document_type, 'number' => $doc->document_number, 'status' => 'PUBLISHED',
+                'valid_until' => $doc->valid_until,
+                'url' => route('company.legal-documents.show', ['company' => $this->companyId, 'document' => $doc->id_company_document], false),
             ])->all()
             : [];
         $collaborators = Schema::hasTable('company_collaborators') && Schema::hasTable('users')
@@ -1673,7 +1710,8 @@ class Module extends Component
     {
         $value = strtoupper($type);
         if (str_contains($value, 'APPLICATION') || str_contains($value, 'APPLICANT') || str_contains($value, 'LAMARAN')) return 'applicants';
-        if (str_contains($value, 'BAAK') || str_contains($value, 'CURATION') || str_contains($value, 'KURASI')) return 'baak';
+        if (str_contains($value, 'BAAK') || str_contains($value, 'CURATION') || str_contains($value, 'KURASI')
+            || str_contains($value, 'JOB_VERIFICATION') || str_contains($value, 'REVISION') || str_contains($value, 'PERBAIKAN')) return 'baak';
         if (str_contains($value, 'MESSAGE') || str_contains($value, 'CHAT') || str_contains($value, 'INTERVIEW') || str_contains($value, 'SCHEDULE') || str_contains($value, 'JADWAL')) return 'chat';
         return 'system';
     }
@@ -1706,12 +1744,14 @@ class Module extends Component
         $companyId = (int) $this->companyId;
 
         // A. Notifikasi persisten untuk akun perusahaan yang sedang masuk.
+        $notificationSelect = ['id_notification', 'title', 'message', 'type', 'is_read', 'created_at'];
+        if (Schema::hasColumn('notifications', 'action_url')) $notificationSelect[] = 'action_url';
         $stored = DB::table('notifications')
             ->where('id_user', $companyUserId)
             ->orderByDesc('created_at')
             ->orderByDesc('id_notification')
             ->limit(200)
-            ->get(['id_notification', 'title', 'message', 'type', 'is_read', 'created_at']);
+            ->get($notificationSelect);
 
         foreach ($stored as $row) {
             $type = (string) ($row->type ?? 'SYSTEM');
@@ -1724,8 +1764,17 @@ class Module extends Component
             $icon = 'bell';
             $actionSection = 'bantuan';
             $actionLabel = 'Lihat Detail';
+            $actionUrl = ! empty($row->action_url) ? (string) $row->action_url : null;
 
-            if ($category === 'chat') {
+            if (strtoupper($type) === 'JOB_VERIFICATION_REVISION_REQUESTED') {
+                $category = 'baak';
+                $tags = ['Kurasi BAAK', 'Perlu Perbaikan'];
+                $avatar = 'BA';
+                $icon = 'edit-3';
+                $actionSection = 'lowongan';
+                $actionLabel = 'Perbaiki Lowongan';
+                $actionUrl = $actionUrl ?: route('company.jobs.management', ['filter' => 'revision'], false);
+            } elseif ($category === 'chat') {
                 $tags = ['Jadwal & Chat', 'Pesan Baru'];
                 $avatar = 'CH';
                 $icon = 'message-circle';
@@ -1779,6 +1828,7 @@ class Module extends Component
                 'is_read' => (bool) $row->is_read,
                 'action_section' => $actionSection,
                 'action_label' => $actionLabel,
+                'action_url' => $actionUrl,
                 'meta' => [],
             ]);
         }
@@ -1829,6 +1879,7 @@ class Module extends Component
                     'is_read' => $this->companyNotificationWasRead($eventKey),
                     'action_section' => 'lowongan',
                     'action_label' => 'Tinjau Berkas Portofolio',
+                    'action_url' => route('company.applicants.index', ['job' => (int) DB::table('job_applications')->where('id_application', $application->id_application)->value('id_job')], false),
                     'meta' => array_values(array_filter(['NPM '.$application->student_number, $application->cv_url ? 'CV tersedia' : null, $application->portfolio_url ? 'Portofolio tersedia' : 'Portofolio belum dilampirkan'])),
                 ]);
             }
@@ -1857,7 +1908,7 @@ class Module extends Component
                         'time_label' => $date->locale('id')->diffForHumans(),
                         'date_label' => $date->translatedFormat('d M Y, H:i'),
                         'is_read' => $this->companyNotificationWasRead($eventKey),
-                        'action_section' => 'profil', 'action_label' => 'Lihat Profil Perusahaan',
+                        'action_section' => 'profil', 'action_label' => 'Lihat Profil Perusahaan', 'action_url' => route('company.module', ['section' => 'profil'], false),
                         'meta' => ['Status '.$verification->verification_status],
                     ]);
                 }
@@ -1883,7 +1934,7 @@ class Module extends Component
                     'created_at' => $date, 'date_group' => $this->companyNotificationDateGroup($date),
                     'time_label' => $date->locale('id')->diffForHumans(), 'date_label' => $date->translatedFormat('d M Y, H:i'),
                     'is_read' => $this->companyNotificationWasRead($eventKey),
-                    'action_section' => 'lowongan', 'action_label' => 'Lihat Status Publikasi', 'meta' => [],
+                    'action_section' => 'lowongan', 'action_label' => 'Lihat Status Publikasi', 'action_url' => route('company.jobs.management', [], false), 'meta' => [],
                 ]);
             }
         }

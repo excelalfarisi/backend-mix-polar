@@ -110,7 +110,7 @@ class CompanyDetail extends Component
                     'number' => (string) ($doc->document_number ?? ''),
                     'status' => strtoupper((string) ($doc->verification_status ?? 'PENDING')),
                     'valid_until' => $doc->valid_until ?? null,
-                    'url' => $this->assetUrl($url),
+                    'url' => !empty($doc->id_company_document) ? route('company.legal-documents.show', ['company' => $id, 'document' => $doc->id_company_document], false) : null,
                 ];
             })->all();
 

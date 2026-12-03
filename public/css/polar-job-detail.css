@@ -11,3 +11,14 @@
 @media(max-width:1100px){.job-detail-columns{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:16px}.job-detail-card{padding:22px}.job-overview-title-wrap h1{font-size:22px}}
 @media(max-width:820px){.polar-job-detail{padding-bottom:24px}.job-detail-columns{grid-template-columns:1fr}.job-detail-side-column{order:0}.job-detail-main-column{order:1}.job-detail-breadcrumbs{padding-right:0}.job-detail-actions-top{position:static;margin-top:5px}.job-detail-heading{gap:8px}.job-detail-stats{grid-template-columns:1fr}.job-detail-stats>div{min-height:33px}}
 @media(max-width:520px){.job-detail-card{padding:17px;border-radius:13px}.job-overview-heading{gap:11px}.job-overview-title-wrap h1,.company-hero-heading h1{font-size:20px}.job-detail-tabs{min-height:49px}.job-detail-tabs button{font-size:11px;padding:8px 10px}.job-detail-actions-top{width:100%}.job-outline-action{flex:1;justify-content:center}.company-quick-info,.company-vision-mission,.company-metric-grid{grid-template-columns:1fr}.company-value-grid{grid-template-columns:1fr 1fr}.job-section-tag{display:none}.compensation-amount{font-size:18px}}
+
+
+/* Use the official companies.logo image on vacancy and company-detail views. */
+.company-logo-symbol{position:relative;overflow:hidden;display:grid;place-items:center;background:#fff;border:1px solid #e1e9f5;color:var(--polar-navy)}
+.company-logo-symbol img{display:block;width:100%;height:100%;object-fit:contain;padding:4px;background:#fff;border-radius:inherit}
+.company-logo-fallback{display:none;position:absolute;inset:0;place-items:center;background:var(--polar-navy);color:#fff}
+.company-logo-symbol:not(.has-company-logo) .company-logo-fallback,
+.company-logo-symbol.logo-missing .company-logo-fallback{display:grid}
+
+/* Link to the shared public company profile and attached legal documents. */
+.company-public-profile-link{display:inline-flex;align-items:center;gap:7px;margin-top:13px;padding:9px 12px;border:1px solid #dce8f2;border-radius:8px;background:#f6f9fd;color:#244665;text-decoration:none;font-size:11px;font-weight:800}.company-public-profile-link:hover{background:#eaf2fb}.company-legal-list article>a{flex:none;padding:6px 9px;border:1px solid #dce8f2;border-radius:7px;background:#fff;color:#244665;text-decoration:none;font-size:9px;font-weight:800;white-space:nowrap}.company-legal-list article>a:hover{background:#eaf2fb}

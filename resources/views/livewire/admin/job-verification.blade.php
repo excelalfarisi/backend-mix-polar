@@ -8,6 +8,9 @@
     @if (session()->has('admin-module-notice'))
         <div class="admin-flash-notice"><x-polar-icon name="check-circle" size="17"/> {{ session('admin-module-notice') }}</div>
     @endif
+    @if (session()->has('admin-module-error'))
+        <div class="admin-flash-error"><x-polar-icon name="alert-circle" size="17"/> {{ session('admin-module-error') }}</div>
+    @endif
 
     @if (!empty($selectedJob))
         <div class="pjv-detail-topline">
@@ -18,7 +21,7 @@
         <section class="pjv-detail-hero">
             <div class="pjv-detail-hero-copy">
                 <div class="pjv-badge-row">
-                    <span class="pjv-status-badge {{ in_array($selectedJob['review_status'], ['APPROVED','PUBLISHED','ACTIVE'], true) ? 'success' : (in_array($selectedJob['review_status'], ['REJECTED','REVISION_REQUESTED'], true) ? 'danger' : ($selectedJob['review_status'] === 'UNDER_REVIEW' ? 'info' : 'warning')) }}">
+                    <span class="pjv-status-badge {{ in_array($selectedJob['review_status'], ['APPROVED','PUBLISHED','ACTIVE'], true) ? 'success' : ($selectedJob['review_status'] === 'REJECTED' ? 'danger' : ($selectedJob['review_status'] === 'REVISION_REQUESTED' ? 'warning' : ($selectedJob['review_status'] === 'UNDER_REVIEW' ? 'info' : 'warning'))) }}">
                         {{ str_replace('_', ' ', $selectedJob['review_status']) }}
                     </span>
                     @if (!empty($selectedJob['category_name']))<span class="pjv-category-badge">{{ $selectedJob['category_name'] }}</span>@endif
@@ -33,7 +36,7 @@
             </div>
             <aside class="pjv-hero-verifier">
                 <span class="pjv-hero-verifier-icon"><x-polar-icon name="shield" size="22"/></span>
-                <div><small>PEMERIKSAAN ADMIN POLAR</small><strong>{{ $selectedJob['review_status'] === 'APPROVED' ? 'Sudah diverifikasi' : ($selectedJob['review_status'] === 'REJECTED' ? 'Perlu perbaikan' : 'Menunggu keputusan') }}</strong><span>Pastikan informasi dan kualifikasi lowongan sudah sesuai.</span></div>
+                <div><small>PEMERIKSAAN ADMIN POLAR</small><strong>{{ $selectedJob['review_status'] === 'APPROVED' ? 'Sudah diverifikasi' : ($selectedJob['review_status'] === 'REVISION_REQUESTED' ? 'Menunggu perbaikan perusahaan' : ($selectedJob['review_status'] === 'REJECTED' ? 'Ditolak permanen' : 'Menunggu keputusan')) }}</strong><span>Pastikan informasi dan kualifikasi lowongan sudah sesuai.</span></div>
             </aside>
         </section>
 
@@ -99,8 +102,14 @@
 
             <footer class="pjv-detail-footer">
                 <div><small>STATUS PEMERIKSAAN</small><strong>{{ str_replace('_', ' ', $selectedJob['review_status']) }}</strong></div>
-                @if (in_array($selectedJob['review_status'], ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION'], true))
-                    <div class="pjv-footer-actions"><button type="button" class="pjv-button pjv-button-reject" wire:click="startReject"><x-polar-icon name="alert-circle" size="16"/> Minta Perbaikan / Tolak</button><button type="button" class="pjv-button pjv-button-approve" wire:click="approveJob" wire:confirm="Setujui dan publikasikan lowongan ini? Tindakan ini akan mengubah status pengajuan."><x-polar-icon name="check" size="16"/> Setujui &amp; Publikasikan</button></div>
+                @if (in_array($selectedJob['review_status'], ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'PENDING_ADMIN', 'IN_REVIEW'], true))
+                    <div class="pjv-footer-actions">
+                        <button type="button" class="pjv-button pjv-button-neutral" wire:click="startRevisionRequest"><x-polar-icon name="edit-3" size="16"/> Minta Perbaikan</button>
+                        <button type="button" class="pjv-button pjv-button-reject" wire:click="startReject"><x-polar-icon name="x-circle" size="16"/> Tolak Permanen</button>
+                        <button type="button" class="pjv-button pjv-button-approve" wire:click="approveJob" wire:confirm="Setujui dan publikasikan lowongan ini? Tindakan ini akan mengubah status pengajuan."><x-polar-icon name="check" size="16"/> Setujui &amp; Publikasikan</button>
+                    </div>
+                @elseif ($selectedJob['review_status'] === 'REVISION_REQUESTED')
+                    <span class="pjv-processed-note"><x-polar-icon name="alert-circle" size="16"/> Menunggu perusahaan memperbaiki dan mengirim ulang lowongan.</span>
                 @else
                     <span class="pjv-processed-note"><x-polar-icon name="check-circle" size="16"/> Pengajuan ini sudah diproses.</span>
                 @endif
@@ -111,13 +120,29 @@
             <div class="pjv-modal-backdrop" role="presentation">
                 <section class="pjv-reject-modal" role="dialog" aria-modal="true" aria-labelledby="pjv-reject-title">
                     <div class="pjv-modal-icon"><x-polar-icon name="alert-circle" size="22"/></div>
-                    <h2 id="pjv-reject-title">Minta Perbaikan / Tolak Lowongan</h2>
-                    <p>Jelaskan bagian yang perlu diperbaiki. Catatan ini akan dikirimkan ke perusahaan dan tersimpan di riwayat pemeriksaan.</p>
+                    <h2 id="pjv-reject-title">Tolak Lowongan Secara Permanen</h2>
+                    <p>Pengajuan ditolak dan tidak dapat diedit ulang dari formulir koreksi. Jelaskan alasan penolakan dengan jelas.</p>
                     <form wire:submit="submitRejection">
-                        <label for="pjv-rejection-reason">Alasan pemeriksaan</label>
+                        <label for="pjv-rejection-reason">Alasan penolakan permanen</label>
                         <textarea id="pjv-rejection-reason" wire:model="rejectionReason" rows="5" placeholder="Contoh: Mohon lengkapi deskripsi tanggung jawab dan persyaratan kandidat..."></textarea>
                         @error('rejectionReason')<small class="pjv-error">{{ $message }}</small>@enderror
-                        <div class="pjv-modal-actions"><button type="button" class="pjv-button pjv-button-neutral" wire:click="cancelReject">Batal</button><button type="submit" class="pjv-button pjv-button-reject">Kirim Catatan</button></div>
+                        <div class="pjv-modal-actions"><button type="button" class="pjv-button pjv-button-neutral" wire:click="cancelReject">Batal</button><button type="submit" class="pjv-button pjv-button-reject">Tolak Permanen</button></div>
+                    </form>
+                </section>
+            </div>
+        @endif
+
+        @if ($revisionModalOpen)
+            <div class="pjv-modal-backdrop" role="presentation">
+                <section class="pjv-reject-modal" role="dialog" aria-modal="true" aria-labelledby="pjv-revision-title">
+                    <div class="pjv-modal-icon"><x-polar-icon name="edit-3" size="22"/></div>
+                    <h2 id="pjv-revision-title">Minta Perbaikan Lowongan</h2>
+                    <p>Catatan ini akan dikirim ke akun perusahaan. Perusahaan mendapat tombol untuk memperbarui lowongan dan mengajukannya kembali ke antrean verifikasi.</p>
+                    <form wire:submit="submitRevisionRequest">
+                        <label for="pjv-revision-note">Bagian yang harus diperbaiki</label>
+                        <textarea id="pjv-revision-note" wire:model="revisionNote" rows="5" placeholder="Contoh: Lengkapi kualifikasi, jelaskan tanggung jawab, dan perjelas rentang kompensasi..."></textarea>
+                        @error('revisionNote')<small class="pjv-error">{{ $message }}</small>@enderror
+                        <div class="pjv-modal-actions"><button type="button" class="pjv-button pjv-button-neutral" wire:click="cancelRevisionRequest">Batal</button><button type="submit" class="pjv-button pjv-button-reject">Kirim Permintaan Perbaikan</button></div>
                     </form>
                 </section>
             </div>
@@ -141,7 +166,7 @@
             <section class="pjv-filter-card">
                 <div class="pjv-status-tabs" role="tablist" aria-label="Filter status lowongan">
                     @foreach ($statusOptions as $key => $label)
-                        <button type="button" role="tab" aria-selected="{{ $statusFilter === $key ? 'true' : 'false' }}" class="{{ $statusFilter === $key ? 'active' : '' }}" wire:click="setStatusFilter('{{ $key }}')">{{ $label }}@if ($key === 'PENDING' && $stats['pending'] > 0)<b>{{ $stats['pending'] }}</b>@elseif ($key === 'UNDER_REVIEW' && $stats['review'] > 0)<b>{{ $stats['review'] }}</b>@elseif ($key === 'APPROVED' && $stats['approved'] > 0)<b>{{ $stats['approved'] }}</b>@elseif ($key === 'REJECTED' && $stats['rejected'] > 0)<b>{{ $stats['rejected'] }}</b>@endif</button>
+                        <button type="button" role="tab" aria-selected="{{ $statusFilter === $key ? 'true' : 'false' }}" class="{{ $statusFilter === $key ? 'active' : '' }}" wire:click="setStatusFilter('{{ $key }}')">{{ $label }}@if ($key === 'PENDING' && $stats['pending'] > 0)<b>{{ $stats['pending'] }}</b>@elseif ($key === 'UNDER_REVIEW' && $stats['review'] > 0)<b>{{ $stats['review'] }}</b>@elseif ($key === 'APPROVED' && $stats['approved'] > 0)<b>{{ $stats['approved'] }}</b>@elseif ($key === 'REVISION_REQUESTED' && $stats['revision'] > 0)<b>{{ $stats['revision'] }}</b>@elseif ($key === 'REJECTED' && $stats['rejected'] > 0)<b>{{ $stats['rejected'] }}</b>@endif</button>
                     @endforeach
                 </div>
                 <div class="pjv-filter-controls">
@@ -156,7 +181,7 @@
                 @forelse ($jobs as $job)
                     @php
                         $status = strtoupper((string) ($job->review_status ?? $job->job_status ?? 'PENDING'));
-                        $statusClass = in_array($status, ['APPROVED', 'PUBLISHED', 'ACTIVE'], true) ? 'success' : (in_array($status, ['REJECTED', 'REVISION_REQUESTED'], true) ? 'danger' : ($status === 'UNDER_REVIEW' ? 'info' : 'warning'));
+                        $statusClass = in_array($status, ['APPROVED', 'PUBLISHED', 'ACTIVE'], true) ? 'success' : ($status === 'REJECTED' ? 'danger' : ($status === 'REVISION_REQUESTED' ? 'warning' : ($status === 'UNDER_REVIEW' ? 'info' : 'warning')));
                     @endphp
                     <article class="pjv-job-card" wire:key="job-verification-{{ $job->id_job }}">
                         <div class="pjv-job-card-main">

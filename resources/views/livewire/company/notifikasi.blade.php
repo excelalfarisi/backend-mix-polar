@@ -69,7 +69,7 @@
                                     @endif
 
                                     <div class="cp-notification-actions">
-                                        <a href="{{ route('company.module', ['section' => $event['action_section']]) }}" wire:navigate class="cp-notification-action {{ $event['category'] === 'chat' || $event['category'] === 'system' ? 'dark' : 'soft' }}">
+                                        <a href="{{ !empty($event['action_url'] ?? null) ? $event['action_url'] : route('company.module', ['section' => $event['action_section']]) }}" wire:navigate class="cp-notification-action {{ $event['category'] === 'chat' || $event['category'] === 'system' ? 'dark' : 'soft' }}">
                                             {{ $event['action_label'] }} <span aria-hidden="true">›</span>
                                         </a>
                                         @if(!$event['is_read'])

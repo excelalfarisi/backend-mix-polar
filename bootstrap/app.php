@@ -5,6 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use App\Http\Middleware\EnsurePolarRoleModuleAccess;
+use App\Http\Middleware\EnsureActivePolarAccount;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'polar.role.access' => EnsurePolarRoleModuleAccess::class,
         ]);
+        // Blocked/inactive accounts are logged out on every authenticated web request.
+        $middleware->appendToGroup('web', EnsureActivePolarAccount::class);
 
         // Only Midtrans server-to-server notifications bypass CSRF; signatures are verified in controller.
         $middleware->preventRequestForgery(except: ['midtrans/notification']);

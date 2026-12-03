@@ -40,6 +40,9 @@ class CreateJob extends Component
     public array $companyData = [];
     public bool $companyVerified = false;
     public string $companyVerificationStatus = 'BELUM DIVERIFIKASI';
+    public ?int $editingJobId = null;
+    public bool $isCorrectionMode = false;
+    public string $adminCorrectionNote = '';
 
     private ?int $companyId = null;
 
@@ -71,7 +74,7 @@ class CreateJob extends Component
         'Bonus / Insentif Kinerja',
     ];
 
-    public function mount(): void
+    public function mount(?int $job = null): void
     {
         $this->resolveCompany();
         $this->placementAddress = (string) ($this->companyData['address'] ?? '');
@@ -79,6 +82,10 @@ class CreateJob extends Component
         if (Schema::hasTable('job_categories')) {
             $this->categoryId = DB::table('job_categories')->where('name', 'TI & RPL')->value('id_job_category')
                 ?? DB::table('job_categories')->orderBy('name')->value('id_job_category');
+        }
+
+        if ($job !== null) {
+            $this->loadJobForCorrection($job);
         }
     }
 
@@ -128,6 +135,98 @@ class CreateJob extends Component
             'verification_status' => $this->companyVerificationStatus,
             'verified' => $this->companyVerified,
         ];
+    }
+
+    private function decodeFieldArray(mixed $value): array
+    {
+        if (is_array($value)) return array_values(array_filter(array_map(static fn ($item) => trim((string) $item), $value)));
+        if (! is_string($value) || trim($value) === '') return [];
+        $decoded = json_decode($value, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+            return array_values(array_filter(array_map(static fn ($item) => trim((string) $item), $decoded)));
+        }
+        return array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $value) ?: [])));
+    }
+
+    private function loadJobForCorrection(int $jobId): void
+    {
+        abort_unless(Schema::hasTable('jobs') && Schema::hasTable('job_details'), 503, 'Data detail lowongan belum tersedia.');
+
+        $job = DB::table('jobs')->where('id_job', $jobId)->where('id_company', $this->companyId)->first();
+        abort_unless($job, 404, 'Lowongan tidak ditemukan pada akun perusahaan ini.');
+        $detail = DB::table('job_details')->where('id_job', $jobId)->first();
+        $jobStatus = strtoupper((string) ($job->status ?? ''));
+        $reviewStatus = strtoupper((string) ($detail->baak_review_status ?? ''));
+        abort_unless($jobStatus === 'REVISION_REQUESTED' || $reviewStatus === 'REVISION_REQUESTED', 403,
+            'Lowongan ini tidak sedang menunggu perbaikan dari perusahaan.');
+
+        $this->editingJobId = $jobId;
+        $this->isCorrectionMode = true;
+        $this->adminCorrectionNote = (string) ($detail->baak_review_note ?? '');
+        $this->title = (string) ($job->title ?? '');
+        $this->employmentType = strtoupper((string) ($detail->employment_type ?? 'PERMANENT')) === 'CONTRACT' ? 'CONTRACT' : 'PERMANENT';
+        $this->contractDuration = (string) ($detail->contract_duration ?? '');
+        $this->categoryId = isset($job->id_job_category) ? (int) $job->id_job_category : $this->categoryId;
+        $this->workModel = in_array(strtoupper((string) ($detail->work_model ?? 'HYBRID')), ['HYBRID', 'ONSITE', 'REMOTE'], true)
+            ? strtoupper((string) ($detail->work_model ?? 'HYBRID')) : 'HYBRID';
+        $this->placementAddress = (string) (($detail->placement_address ?? '') ?: ($job->location ?? '') ?: ($this->companyData['address'] ?? ''));
+        $this->salaryMin = (string) ($job->salary_min ?? '');
+        $this->salaryMax = (string) ($job->salary_max ?? '');
+        $this->benefits = $this->decodeFieldArray($detail->benefits ?? null);
+        $this->description = (string) ($job->description ?? '');
+        $this->responsibilities = $this->decodeFieldArray($detail->responsibilities ?? null);
+        while (count($this->responsibilities) < 3) $this->responsibilities[] = '';
+        $this->recommendedMajors = $this->decodeFieldArray($detail->recommended_majors ?? null);
+        if ($this->recommendedMajors === []) $this->recommendedMajors = [self::MAJORS[0]];
+        $this->minimumSemester = max(1, min(14, (int) ($detail->minimum_semester ?? 5)));
+        $this->minimumGpa = (string) ($detail->minimum_gpa ?? '3.00');
+        $this->requiredCompetencies = $this->decodeFieldArray($detail->required_competencies ?? null);
+        if (Schema::hasTable('job_skills') && Schema::hasTable('skills')) {
+            $skillNames = DB::table('job_skills as js')->join('skills as sk', 'sk.id_skill', '=', 'js.id_skill')
+                ->where('js.id_job', $jobId)->orderBy('sk.name')->pluck('sk.name')->all();
+            if ($skillNames !== []) $this->requiredCompetencies = array_values(array_unique(array_merge($this->requiredCompetencies, $skillNames)));
+        }
+        $this->preferredCompetencies = $this->decodeFieldArray($detail->preferred_competencies ?? null);
+    }
+
+    private function notifyAdminsOfJobSubmission(int $jobId, string $title, bool $resubmitted = false): void
+    {
+        if (! Schema::hasTable('notifications') || ! Schema::hasTable('users')) return;
+        $adminIds = DB::table('users')->where('role', 'ADMIN')->pluck('id_user')->all();
+        if ($adminIds === []) return;
+        $columns = Schema::getColumnListing('notifications');
+        $actionUrl = route('admin.job-verification', [], false);
+        foreach ($adminIds as $adminId) {
+            $row = [
+                'id_user' => (int) $adminId,
+                'title' => $resubmitted ? 'Lowongan diperbaiki dan diajukan ulang' : 'Lowongan baru menunggu verifikasi',
+                'message' => ($resubmitted ? 'Perusahaan mengajukan ulang perbaikan lowongan: ' : 'Perusahaan mengajukan lowongan baru: ').$title.'. Periksa kelengkapan sebelum menyetujui publikasi.',
+                'type' => 'JOB_VERIFICATION_PENDING',
+                'is_read' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            if (in_array('action_url', $columns, true)) $row['action_url'] = $actionUrl;
+            DB::table('notifications')->insert(array_intersect_key($row, array_flip($columns)));
+        }
+    }
+
+    private function saveJobSkills(int $jobId, array $skills): void
+    {
+        if (! Schema::hasTable('job_skills') || ! Schema::hasTable('skills')) return;
+        DB::table('job_skills')->where('id_job', $jobId)->delete();
+        foreach ($skills as $skillName) {
+            $normalized = trim((string) $skillName);
+            if ($normalized === '') continue;
+            $skillId = DB::table('skills')->whereRaw('LOWER(name) = ?', [mb_strtolower($normalized)])->value('id_skill');
+            if (! $skillId) {
+                $insert = ['name' => $normalized];
+                if (Schema::hasColumn('skills', 'created_at')) $insert['created_at'] = now();
+                if (Schema::hasColumn('skills', 'updated_at')) $insert['updated_at'] = now();
+                $skillId = DB::table('skills')->insertGetId($insert);
+            }
+            DB::table('job_skills')->insertOrIgnore(['id_job' => $jobId, 'id_skill' => $skillId]);
+        }
     }
 
     public function addResponsibility(): void
@@ -271,7 +370,7 @@ class CreateJob extends Component
                 'Keahlian wajib: '.implode(', ', $validated['requiredCompetencies']),
             ];
 
-            $jobId = (int) DB::table('jobs')->insertGetId([
+            $jobPayload = [
                 'id_company' => $this->companyId,
                 'id_job_category' => $validated['categoryId'],
                 'title' => trim($validated['title']),
@@ -282,12 +381,34 @@ class CreateJob extends Component
                 'salary_min' => $validated['salaryMin'],
                 'salary_max' => $validated['salaryMax'],
                 'deadline' => null,
-                'status' => 'PUBLISHED',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                'status' => 'PENDING_VERIFICATION',
+            ];
+            if (Schema::hasColumn('jobs', 'updated_at')) $jobPayload['updated_at'] = now();
 
-            DB::table('job_details')->insert([
+            if ($this->editingJobId !== null) {
+                // The correction form does not edit the original application deadline; preserve it.
+                unset($jobPayload['deadline']);
+                $existing = DB::table('jobs')->where('id_job', $this->editingJobId)
+                    ->where('id_company', $this->companyId)->lockForUpdate()->first();
+                abort_unless($existing, 404, 'Lowongan tidak ditemukan.');
+                $existingDetail = DB::table('job_details')->where('id_job', $this->editingJobId)->lockForUpdate()->first();
+                abort_unless(
+                    strtoupper((string) ($existing->status ?? '')) === 'REVISION_REQUESTED'
+                    || strtoupper((string) ($existingDetail->baak_review_status ?? '')) === 'REVISION_REQUESTED',
+                    409,
+                    'Status lowongan sudah berubah. Muat ulang halaman sebelum mengirim ulang.'
+                );
+
+                DB::table('jobs')->where('id_job', $this->editingJobId)->update($jobPayload);
+                $jobId = $this->editingJobId;
+                $isResubmission = true;
+            } else {
+                $jobPayload['created_at'] = now();
+                $jobId = (int) DB::table('jobs')->insertGetId($jobPayload);
+                $isResubmission = false;
+            }
+
+            $detailPayload = [
                 'id_job' => $jobId,
                 'employment_type' => $validated['employmentType'],
                 'contract_duration' => $validated['employmentType'] === 'CONTRACT' ? trim($validated['contractDuration']) : null,
@@ -307,30 +428,33 @@ class CreateJob extends Component
                 'baak_review_status' => 'PENDING',
                 'baak_review_submitted_at' => now(),
                 'baak_reviewed_at' => null,
-                'baak_review_note' => null,
-                'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
 
-            foreach ($validated['requiredCompetencies'] as $skillName) {
-                $skillId = DB::table('skills')
-                    ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($skillName))])
-                    ->value('id_skill');
-
-                if (! $skillId) {
-                    $skillId = DB::table('skills')->insertGetId([
-                        'name' => trim($skillName),
-                    ]);
-                }
-
-                DB::table('job_skills')->insertOrIgnore([
-                    'id_job' => $jobId,
-                    'id_skill' => $skillId,
-                ]);
+            if ($isResubmission && Schema::hasColumn('job_details', 'baak_review_note')) {
+                // Keep the previous admin note visible until the next review decision.
+                unset($detailPayload['baak_review_note']);
             }
 
+            $detailColumns = Schema::getColumnListing('job_details');
+            $detailPayload = array_intersect_key($detailPayload, array_flip($detailColumns));
+            if ($isResubmission && DB::table('job_details')->where('id_job', $jobId)->exists()) {
+                DB::table('job_details')->where('id_job', $jobId)->update($detailPayload);
+            } else {
+                if (in_array('created_at', $detailColumns, true)) $detailPayload['created_at'] = now();
+                DB::table('job_details')->insert($detailPayload);
+            }
+
+            $this->saveJobSkills($jobId, $validated['requiredCompetencies']);
+            $this->notifyAdminsOfJobSubmission($jobId, trim($validated['title']), $isResubmission);
+
             return $jobId;
-        });
+        }, 3);
+
+        if ($this->editingJobId !== null) {
+            session()->flash('company-notice', 'Perbaikan lowongan berhasil dikirim ulang. Lowongan kembali menunggu verifikasi Admin POLAR.');
+            return $this->redirect(route('company.jobs.management', ['filter' => 'pending']), navigate: true);
+        }
 
         return $this->redirect(route('company.jobs.success', ['job' => $jobId]), navigate: true);
     }
@@ -356,9 +480,11 @@ class CreateJob extends Component
             'workModels' => self::WORK_MODELS,
             'majorOptions' => self::MAJORS,
             'benefitOptions' => self::BENEFIT_OPTIONS,
+            'isCorrectionMode' => $this->isCorrectionMode,
+            'adminCorrectionNote' => $this->adminCorrectionNote,
         ])->layout('layouts.company', [
-            'activeMenu' => '',
-            'pageTitle' => 'Tambah Lowongan Baru',
+            'activeMenu' => 'jobs',
+            'pageTitle' => $this->isCorrectionMode ? 'Perbaiki Lowongan' : 'Tambah Lowongan Baru',
             'companyData' => $this->companyData,
         ]);
     }

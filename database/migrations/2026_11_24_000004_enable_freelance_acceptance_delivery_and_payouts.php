@@ -76,7 +76,7 @@ return new class extends Migration
                 $table->text('account_number_encrypted');
                 $table->string('account_last4', 4)->nullable();
                 $table->string('proof_path', 500)->nullable();
-                $table->string('verification_status', 32)->default('PENDING_VERIFICATION');
+                $table->string('verification_status', 32)->default('VERIFIED');
                 $table->boolean('is_primary')->default(false);
                 $table->text('review_note')->nullable();
                 $table->timestamps();

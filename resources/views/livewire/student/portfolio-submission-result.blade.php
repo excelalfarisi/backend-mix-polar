@@ -32,38 +32,38 @@
         <div class="pr-breadcrumb"><span>Beranda › Menu &amp; Manajemen Akun › Kelola Portofolio Pribadi › Status Pengajuan</span><a class="pr-back" href="{{ route('student.account') }}">← Kembali ke Kelola Portofolio &amp; Profil</a></div>
         <section class="pr-hero">
             <div class="pr-success-icon">✓</div>
-            <div class="pr-badges"><span class="pr-badge">{{ $resultType === 'updated' ? 'PEMBARUAN TERSIMPAN' : 'PENGAJUAN TERKIRIM' }}</span><span class="pr-badge pr-badge-dark">● Menunggu Review Dosen</span></div>
-            <h1>{{ $resultType === 'updated' ? 'Pembaruan Portofolio Berhasil Diajukan' : 'Portofolio Berhasil Dikirim untuk Kurasi' }}</h1>
-            <p>{{ $resultType === 'updated' ? 'Perubahan sudah tersimpan sebagai versi baru dan menunggu pemeriksaan dosen. Versi publik saat ini tetap aktif sampai pembaruan disetujui.' : 'Karya kamu sudah tersimpan di POLAR dan masuk antrean kurasi Dosen Pembimbing. Portofolio belum ditampilkan sebagai publik sebelum disetujui.' }}</p>
+            <div class="pr-badges"><span class="pr-badge">{{ $resultType === 'updated' ? 'PEMBARUAN DITERBITKAN' : 'PORTOFOLIO DITERBITKAN' }}</span><span class="pr-badge pr-badge-dark">● Publik</span></div>
+            <h1>{{ $resultType === 'updated' ? 'Pembaruan Portofolio Berhasil Diterbitkan' : 'Portofolio Berhasil Diterbitkan' }}</h1>
+            <p>{{ $resultType === 'updated' ? 'Perubahan portofolio berhasil disimpan dan langsung menggantikan versi publik sebelumnya.' : 'Karya kamu sudah tersimpan dan langsung dipublikasikan di POLAR. Portofolio dapat dilihat oleh orang lain tanpa menunggu persetujuan.' }}</p>
             <div class="pr-meta">
-                <div><small>ID Portofolio</small><strong>#PRT-{{ str_pad((string) $portfolio['id_portfolio'], 5, '0', STR_PAD_LEFT) }}</strong></div>
-                <div><small>Status</small><strong>{{ $resultType === 'updated' ? 'Menunggu Review Pembaruan' : 'Menunggu Kurasi' }}</strong></div>
-                <div><small>Versi</small><strong>{{ $resultType === 'updated' ? 'v'.$versionNumber : 'Versi awal' }}</strong></div>
-                <div><small>Tanggal Submit</small><strong>{{ \Illuminate\Support\Carbon::parse($submittedAt)->translatedFormat('d M Y, H:i') }} WIB</strong></div>
+                <div><small>ID Portofolio</small><strong>#PRT-{{ str_pad((string) $portfolioData['id_portfolio'], 5, '0', STR_PAD_LEFT) }}</strong></div>
+                <div><small>Status</small><strong>{{ $resultType === 'updated' ? 'Terbit · Diperbarui' : 'Terbit · Publik' }}</strong></div>
+                <div><small>Versi</small><strong>{{ $resultType === 'updated' ? 'Pembaruan langsung' : 'Versi awal' }}</strong></div>
+                <div><small>Tanggal Terbit</small><strong>{{ \Illuminate\Support\Carbon::parse($submittedAt)->translatedFormat('d M Y, H:i') }} WIB</strong></div>
             </div>
         </section>
 
         <div class="pr-grid">
             <main>
                 <section class="pr-card">
-                    <h2>Ringkasan Proyek Portofolio yang Diajukan</h2>
+                    <h2>Ringkasan Portofolio yang Diterbitkan</h2>
                     @if($coverAvailable)
-                        <img class="pr-cover" src="{{ $resultType === 'updated' && $revisionId ? route('student.portfolio.revision-thumbnail', ['portfolio' => $portfolio['id_portfolio'], 'revision' => $revisionId]) : route('student.portfolio.thumbnail', ['portfolio' => $portfolio['id_portfolio']]) }}" alt="Cover {{ $portfolio['title'] }}">
+                        <img class="pr-cover" src="{{ route('student.portfolio.thumbnail', ['portfolio' => $portfolioData['id_portfolio']]) }}" alt="Cover {{ $portfolioData['title'] }}">
                     @else
-                        <div class="pr-cover-empty">{{ $portfolio['title'] }}</div>
+                        <div class="pr-cover-empty">{{ $portfolioData['title'] }}</div>
                     @endif
-                    <h3 style="font-size:18px;margin:15px 0 6px">{{ $portfolio['title'] }}</h3>
-                    <p style="font-size:11px;color:#64748b;line-height:1.7">{{ $portfolio['summary'] }}</p>
-                    <div class="pr-callout"><strong>Kategori:</strong> {{ $portfolio['category'] }}<br><strong>Klien/Mitra:</strong> {{ $portfolio['client_name'] ?: 'Proyek Mandiri' }}<br><strong>Jenis:</strong> {{ $portfolio['execution_type'] }}<br><strong>Teknologi:</strong> {{ $portfolio['tech_stack'] }}</div>
+                    <h3 style="font-size:18px;margin:15px 0 6px">{{ $portfolioData['title'] }}</h3>
+                    <p style="font-size:11px;color:#64748b;line-height:1.7">{{ $portfolioData['summary'] }}</p>
+                    <div class="pr-callout"><strong>Kategori:</strong> {{ $portfolioData['category'] }}<br><strong>Klien/Mitra:</strong> {{ $portfolioData['client_name'] ?: 'Proyek Mandiri' }}<br><strong>Jenis:</strong> {{ $portfolioData['execution_type'] }}<br><strong>Teknologi:</strong> {{ $portfolioData['tech_stack'] }}</div>
                 </section>
                 <section class="pr-card">
-                    <h2>Deliverables &amp; Tautan Berkas Terlampir</h2>
+                    <h2>Deliverables &amp; Tautan dan Berkas Portofolio</h2>
                     <div class="pr-callout">
-                        @if(!empty($portfolio['figma_url']))<p><strong>Figma Prototype:</strong> <a href="{{ $portfolio['figma_url'] }}" target="_blank" rel="noopener">Buka prototype ↗</a></p>@endif
-                        @if(!empty($portfolio['github_url']))<p><strong>Repository Source Code:</strong> <a href="{{ $portfolio['github_url'] }}" target="_blank" rel="noopener">Buka repository ↗</a></p>@endif
-                        @if(!empty($portfolio['demo_url']))<p><strong>Live Demo:</strong> <a href="{{ $portfolio['demo_url'] }}" target="_blank" rel="noopener">Buka demo ↗</a></p>@endif
-                        @if(!empty($portfolio['report_path']))<p><strong>Dokumen Laporan:</strong> <button type="button" class="pr-button pr-button-soft" wire:click="downloadReport">Unduh laporan PDF ↓</button></p>@endif
-                        @if(empty($portfolio['figma_url']) && empty($portfolio['github_url']) && empty($portfolio['demo_url']) && empty($portfolio['report_path']))<p>Belum ada tautan atau dokumen tambahan pada pengajuan ini.</p>@endif
+                        @if(!empty($portfolioData['figma_url']))<p><strong>Figma Prototype:</strong> <a href="{{ $portfolioData['figma_url'] }}" target="_blank" rel="noopener">Buka prototype ↗</a></p>@endif
+                        @if(!empty($portfolioData['github_url']))<p><strong>Repository Source Code:</strong> <a href="{{ $portfolioData['github_url'] }}" target="_blank" rel="noopener">Buka repository ↗</a></p>@endif
+                        @if(!empty($portfolioData['demo_url']))<p><strong>Live Demo:</strong> <a href="{{ $portfolioData['demo_url'] }}" target="_blank" rel="noopener">Buka demo ↗</a></p>@endif
+                        @if(!empty($portfolioData['report_path']))<p><strong>Dokumen Laporan:</strong> <button type="button" class="pr-button pr-button-soft" wire:click="downloadReport">Unduh laporan PDF ↓</button></p>@endif
+                        @if(empty($portfolioData['figma_url']) && empty($portfolioData['github_url']) && empty($portfolioData['demo_url']) && empty($portfolioData['report_path']))<p>Belum ada tautan atau dokumen tambahan pada pengajuan ini.</p>@endif
                     </div>
                 </section>
             </main>
@@ -74,8 +74,8 @@
                 </section>
                 <section class="pr-card">
                     <h2>Langkah Berikutnya</h2>
-                    <div class="pr-callout">Dosen pembimbing akan memeriksa kelengkapan karya, orisinalitas, dan bukti deliverables. Setelah disetujui, karya dapat tampil di profil publik POLAR.</div>
-                    <div class="pr-actions"><a class="pr-button" href="{{ route('student.account') }}">Kembali ke Menu &amp; Akun</a><span class="pr-button pr-button-soft" aria-disabled="true" title="Tersedia setelah kurasi disetujui">Pratinjau Publik tersedia setelah kurasi</span></div>
+                    <div class="pr-callout">Portofolio kamu sudah tampil di halaman publik POLAR. Bagikan tautan portofolio kepada calon mitra, perusahaan, atau klien.</div>
+                    <div class="pr-actions"><a class="pr-button" href="{{ route('student.portfolio.public', ['portfolio' => $portfolioData['id_portfolio']]) }}">Lihat Portofolio Publik ↗</a><a class="pr-button pr-button-soft" href="{{ route('student.account', ['tab' => 'portfolio']) }}">Kembali ke Portofolio Saya</a></div>
                 </section>
             </aside>
         </div>

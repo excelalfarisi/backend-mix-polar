@@ -5,7 +5,7 @@
 .student-home-eyebrow{display:block;color:#078078;font-size:10px;font-weight:850;letter-spacing:1px;margin-bottom:7px}
 .student-home-welcome .welcome-title{line-height:1.25}
 .student-home-welcome .welcome-text{max-width:700px}
-.student-home-stat-grid{align-items:stretch}
+.student-home-stat-grid{align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
 .stat-card-link{position:relative;display:flex;flex-direction:column;min-width:0;color:inherit;text-decoration:none;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;outline-offset:3px}
 .stat-card-link:hover{transform:translateY(-3px);border-color:#c9d8e8;box-shadow:0 10px 24px rgba(16,45,71,.09)}
 .stat-card-link:focus-visible{outline:3px solid #21a99b}
@@ -51,6 +51,6 @@
 .student-home-tip-banner{display:flex;align-items:center;gap:12px}
 .student-home-tip-banner p{flex:1;margin:0}
 .student-home-tip-banner>a{white-space:nowrap;font-size:11px;font-weight:800;color:#087c76}
-@media(max-width:1120px){.student-home-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.student-home-stat-grid .stat-card-applications{grid-column:1/-1}}
+@media(max-width:1120px){.student-home-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.student-home-welcome{align-items:flex-start}.student-home-results-line{align-items:flex-start;flex-direction:column}.student-home-tip-banner{align-items:flex-start;flex-wrap:wrap}.student-home-tip-banner>a{margin-left:44px}}
-@media(max-width:620px){.student-home-stat-grid{grid-template-columns:1fr}.student-home-stat-grid .stat-card-applications{grid-column:auto}.stat-card-link{min-height:145px}.dashboard-job-footer{align-items:flex-start;flex-direction:column}.dashboard-project-card .project-preview-bottom{align-items:flex-start;flex-direction:column}.dashboard-project-card .project-preview-bottom .button{width:100%;justify-content:center}.student-home-tip-banner>a{margin-left:0}}
+@media(max-width:620px){.student-home-stat-grid{grid-template-columns:1fr}.stat-card-link{min-height:145px}.dashboard-job-footer{align-items:flex-start;flex-direction:column}.dashboard-project-card .project-preview-bottom{align-items:flex-start;flex-direction:column}.dashboard-project-card .project-preview-bottom .button{width:100%;justify-content:center}.student-home-tip-banner>a{margin-left:0}}

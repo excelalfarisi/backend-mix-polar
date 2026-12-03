@@ -7,6 +7,7 @@ use App\Models\JobApplication;
 use App\Models\JobBookmark;
 use App\Models\Student;
 use App\Models\StudentDocument;
+use App\Support\CompanyLogoUrl;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -190,7 +191,9 @@ class JobDetail extends Component
         $cvDocument = StudentDocument::query()
             ->where('id_student', $student->id_student)
             ->where('document_type', 'CV')
-            ->whereIn('verification_status', ['VERIFIED', 'DEMO'])
+            ->whereIn('verification_status', ['PENDING', 'VERIFIED', 'APPROVED', 'DEMO'])
+            ->whereNotNull('file_url')
+            ->orderByDesc('updated_at')
             ->first();
 
         $cvUrl = $student->cv_url ?: $cvDocument?->file_url;
@@ -285,6 +288,9 @@ class JobDetail extends Component
             $contractDuration = mb_convert_case(mb_strtolower($durationMatch[1]), MB_CASE_TITLE, 'UTF-8');
         }
         $company = $job->company;
+        $companyLogoUrl = $company
+            ? CompanyLogoUrl::make($company->logo ?? null, (int) $company->id_company, $company->updated_at ?? null)
+            : null;
         $verification = $company?->verification;
         $profile = $company?->profileDetails;
         $benefits = $detail?->benefits ?? [];
@@ -304,6 +310,7 @@ class JobDetail extends Component
             'employmentLabel' => $employmentLabel,
             'contractDuration' => $contractDuration,
             'company' => $company,
+            'companyLogoUrl' => $companyLogoUrl,
             'verification' => $verification,
             'profile' => $profile,
             'benefits' => $benefits,

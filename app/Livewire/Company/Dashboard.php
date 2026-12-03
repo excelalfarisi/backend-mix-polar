@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Company;
 
+use App\Support\CompanyAccountPhoto;
+use App\Support\CompanyLogoUrl;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +50,7 @@ class Dashboard extends Component
             ->where('c.id_user', $userId)
             ->first([
                 'c.id_company', 'c.id_user', 'c.company_name', 'c.description',
-                'c.address', 'c.phone', 'c.website', 'c.logo',
+                'c.address', 'c.phone', 'c.website', 'c.logo', 'c.updated_at',
                 'u.full_name as pic_name', 'u.email as pic_email', 'u.phone as pic_phone',
             ]);
 
@@ -70,12 +72,19 @@ class Dashboard extends Component
                 ->first(['industry_sector', 'ownership_type', 'employee_scale']);
         }
 
+        $picPhotoPath = Schema::hasTable('company_account_profiles')
+            ? DB::table('company_account_profiles')->where('id_company', $this->companyId)->where('id_user', $userId)->value('profile_photo')
+            : null;
         $this->companyData = [
             'id' => $this->companyId,
+            'user_id' => (int) $userId,
             'name' => (string) $company->company_name,
             'address' => (string) ($company->address ?? 'Lokasi belum diisi'),
             'description' => (string) ($company->description ?? ''),
+            'website' => (string) ($company->website ?? ''),
             'logo' => $company->logo,
+            'logo_url' => CompanyLogoUrl::make($company->logo ?? null, $this->companyId, $company->updated_at ?? null),
+            'pic_photo_url' => CompanyAccountPhoto::url($picPhotoPath, $this->companyId, $userId),
             'pic_name' => (string) ($company->pic_name ?: 'PIC Perusahaan'),
             'pic_email' => (string) ($company->pic_email ?? ''),
             'pic_phone' => (string) ($company->pic_phone ?? $company->phone ?? ''),

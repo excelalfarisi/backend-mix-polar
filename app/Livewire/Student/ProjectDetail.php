@@ -67,7 +67,7 @@ class ProjectDetail extends Component
             ->where('o.id_student', $studentId)
             ->select([
                 'o.id_order', 'o.id_client', 'o.id_student', 'o.price', 'o.deadline', 'o.status', 'o.created_at', 'o.updated_at',
-                'c.client_name', 'meta.project_code', 'meta.project_channel', 'meta.client_pic_name', 'meta.client_pic_position',
+                'c.client_name', 'c.id_user as client_user_id', 'c.profile_photo as client_profile_photo', 'meta.project_code', 'meta.project_channel', 'meta.client_pic_name', 'meta.client_pic_position',
                 'meta.client_organization', 'meta.project_summary', 'meta.escrow_provider', 'meta.escrow_bank_name',
                 'meta.escrow_status', 'meta.escrow_amount', 'meta.escrow_percent', 'meta.escrow_locked_at',
                 'meta.escrow_released_at', 'meta.payout_bank_name', 'meta.payout_account_masked', 'meta.payout_account_name',
@@ -418,8 +418,11 @@ class ProjectDetail extends Component
             (object) ['title' => 'Persetujuan & Pencairan Escrow', 'description' => 'Tahap berikutnya setelah deliverable disetujui dan diverifikasi.', 'time' => $order->escrow_released_at, 'done' => $order->escrow_status === 'RELEASED'],
         ]) : collect();
 
+        $clientProfileUrl = \App\Support\StakeholderAvatar::profileUrlForUser($order->client_user_id ?? null, 'CLIENT');
+        $clientPhotoUrl = \App\Support\ClientProfilePhoto::url($order->client_profile_photo ?? null, $order->id_client);
+
         return view('livewire.student.project-detail', compact(
-            'order', 'meta', 'revision', 'latestSubmission', 'previousSubmissions', 'submissionFiles', 'previousFiles',
+            'clientProfileUrl', 'clientPhotoUrl', 'order', 'meta', 'revision', 'latestSubmission', 'previousSubmissions', 'submissionFiles', 'previousFiles',
             'revisionItems', 'revisionDone', 'revisionPercent', 'history', 'reviews', 'rubrics', 'completionDocs',
             'walletTransactions', 'paymentRows', 'revisionHistory', 'progress', 'progressPercent', 'projectCode', 'amount', 'escrowStatusLabel',
             'escrowAmount', 'submissionTimeline', 'projectCover', 'projectCoverAvailable', 'savedProjectCoverCaption'

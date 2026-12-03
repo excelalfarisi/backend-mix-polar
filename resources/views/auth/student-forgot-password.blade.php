@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f8ff">
     <title>Pemulihan Akun Mahasiswa | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-student-auth.css') }}?v=20261125-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-student-auth.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="ps-page ps-flow-page">
     @include('auth.partials.student-header')

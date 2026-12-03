@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f4f8ff">
     <title>Login Mahasiswa | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-student-auth.css') }}?v=20261125-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-student-auth.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="ps-page ps-login-page">
     <header class="ps-login-header">
         <a class="ps-brand" href="{{ route('login') }}" aria-label="POLAR">
-            <span class="ps-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 12.5 16 5l12 7.5-12 7.4L4 12.5Z"/><path d="M8.5 15.4v7.1L16 27l7.5-4.5v-7.1M28 13v8"/></svg></span>
+            <span class="ps-brand-mark" aria-hidden="true"><img src="{{ asset('images/polar-brand-logo.jpeg') }}" alt="" width="48" height="48" decoding="async"></span>
             <span class="ps-brand-copy"><strong>POLAR</strong><small>Politeknik Negeri Lampung</small></span>
         </a>
         <nav class="ps-login-nav" aria-label="Navigasi">

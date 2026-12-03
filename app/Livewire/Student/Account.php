@@ -2,12 +2,16 @@
 
 namespace App\Livewire\Student;
 
+use App\Support\StudentProfilePhoto;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -17,6 +21,7 @@ class Account extends Component
 {
     use WithFileUploads;
 
+    #[Url(as: 'tab', except: 'orders')]
     public string $activeTab = 'orders';
     public string $notice = '';
     public string $noticeType = 'info';
@@ -27,6 +32,12 @@ class Account extends Component
     public string $industryEmail = '';
     public string $domicile = '';
     public string $bio = '';
+    public $cvUpload = null;
+    public $profilePhotoUpload = null;
+    public string $profilePhotoUrl = '';
+    public string $cvFileName = '';
+    public string $cvStatus = 'Belum diunggah';
+    public bool $cvAvailable = false;
 
     // Read-only identity / academic fields.
     public string $campusEmail = '';
@@ -37,6 +48,10 @@ class Account extends Component
     public string $semesterLabel = '';
     public string $advisorName = '';
     public bool $profileReady = false;
+    public array $freelanceReputation = [];
+    public array $freelanceRecentReviews = [];
+    public array $freelanceRecentProjects = [];
+    public string $publicFreelancerProfileUrl = '';
 
     // Portfolio wizard (four stages, aligned with the POLAR Figma form).
     public bool $portfolioFormOpen = false;
@@ -92,6 +107,7 @@ class Account extends Component
     public function mount(): void
     {
         $this->loadProfile();
+        $this->loadFreelanceReputation();
         $this->loadPortfolioRecords();
         $this->loadIssueReports();
         $this->loadStudentOrders();
@@ -120,6 +136,7 @@ class Account extends Component
             $this->loadMarketplaceBalance();
         } elseif ($tab === 'profile') {
             $this->loadProfile();
+            $this->loadFreelanceReputation();
         } elseif ($tab === 'portfolio') {
             $this->loadPortfolioRecords();
         } elseif ($tab === 'saved') {
@@ -201,6 +218,185 @@ class Account extends Component
         $this->resetValidation();
         $this->loadProfile();
         $this->setNotice('Perubahan informasi profil berhasil disimpan.', 'success');
+    }
+
+    // ------------------------- Foto Profil Mahasiswa -------------------------
+
+    public function updatedProfilePhotoUpload(): void
+    {
+        $this->validate([
+            'profilePhotoUpload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'profilePhotoUpload.image' => 'Foto profil harus berupa gambar.',
+            'profilePhotoUpload.mimes' => 'Gunakan format JPG, PNG, atau WEBP.',
+            'profilePhotoUpload.max' => 'Ukuran foto maksimal 4 MB.',
+        ]);
+    }
+
+    public function uploadProfilePhoto(): void
+    {
+        $student = $this->currentStudent();
+        abort_unless($student, 403);
+
+        $validated = $this->validate([
+            'profilePhotoUpload' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'profilePhotoUpload.required' => 'Pilih foto profil terlebih dahulu.',
+            'profilePhotoUpload.image' => 'Foto profil harus berupa gambar.',
+            'profilePhotoUpload.mimes' => 'Gunakan format JPG, PNG, atau WEBP.',
+            'profilePhotoUpload.max' => 'Ukuran foto maksimal 4 MB.',
+        ]);
+
+        $studentId = (string) $student->id_student;
+        $disk = Storage::disk('public');
+        $upload = $validated['profilePhotoUpload'];
+        $extension = strtolower((string) ($upload->guessExtension() ?: $upload->getClientOriginalExtension() ?: 'jpg'));
+        $fileName = Str::uuid()->toString().'.'.$extension;
+        $directory = 'student-profiles/'.$studentId;
+        $newPath = $upload->storeAs($directory, $fileName, 'public');
+
+        // Never point the database at a path that was not actually written.
+        if (! is_string($newPath) || $newPath === '' || ! $disk->exists($newPath)) {
+            $this->setNotice('Foto gagal disimpan. Periksa izin tulis folder storage/app/public.', 'error');
+            return;
+        }
+
+        $oldPath = (string) DB::table('students')->where('id_student', $studentId)->value('profile_photo');
+
+        try {
+            DB::transaction(function () use ($studentId, $newPath): void {
+                $affected = DB::table('students')
+                    ->where('id_student', $studentId)
+                    ->update([
+                        'profile_photo' => $newPath,
+                        'updated_at' => now(),
+                    ]);
+
+                if ($affected < 1) {
+                    throw new \RuntimeException('Data mahasiswa tidak berhasil diperbarui.');
+                }
+            });
+        } catch (Throwable $exception) {
+            $disk->delete($newPath);
+            Log::error('POLAR student profile photo update failed.', [
+                'student_id' => $studentId,
+                'exception' => $exception->getMessage(),
+            ]);
+            $this->setNotice('Foto gagal diperbarui ke database. Foto sebelumnya tetap digunakan.', 'error');
+            return;
+        }
+
+        // Remove the old generated file only after the new path is committed.
+        // External URLs and legacy non-profile paths are intentionally preserved.
+        if ($oldPath !== '' && $oldPath !== $newPath && ! Str::startsWith($oldPath, ['http://', 'https://']) && str_starts_with($oldPath, 'student-profiles/')) {
+            $disk->delete($oldPath);
+        }
+
+        $this->profilePhotoUpload = null;
+        $this->resetValidation('profilePhotoUpload');
+        $this->loadProfile();
+        $this->dispatch('student-profile-photo-updated', photoUrl: $this->profilePhotoUrl);
+        $this->setNotice('Foto profil berhasil diperbarui. Tampilan seluruh stakeholder akan memakai foto terbaru saat halaman dimuat ulang.', 'success');
+    }
+
+    // ------------------------- Curriculum Vitae -------------------------
+
+    public function updatedCvUpload(): void
+    {
+        $this->validate([
+            'cvUpload' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+        ], [
+            'cvUpload.file' => 'Berkas CV tidak valid.',
+            'cvUpload.mimes' => 'CV harus berformat PDF, DOC, atau DOCX.',
+            'cvUpload.max' => 'Ukuran CV maksimal 10 MB.',
+        ]);
+    }
+
+    public function uploadCv(): void
+    {
+        $student = $this->currentStudent();
+        abort_unless($student, 403);
+
+        if (! Schema::hasTable('student_documents')) {
+            $this->setNotice('Tabel dokumen mahasiswa belum tersedia. Jalankan php artisan migrate terlebih dahulu.', 'error');
+            return;
+        }
+
+        $validated = $this->validate([
+            'cvUpload' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+        ], [
+            'cvUpload.required' => 'Pilih berkas CV terlebih dahulu.',
+            'cvUpload.file' => 'Berkas CV tidak valid.',
+            'cvUpload.mimes' => 'CV harus berformat PDF, DOC, atau DOCX.',
+            'cvUpload.max' => 'Ukuran CV maksimal 10 MB.',
+        ], [
+            'cvUpload' => 'Berkas CV',
+        ]);
+
+        $studentId = (string) $student->id_student;
+        $extension = strtolower($validated['cvUpload']->getClientOriginalExtension() ?: 'pdf');
+        $fileName = mb_substr(basename($validated['cvUpload']->getClientOriginalName()), 0, 180);
+        $path = $validated['cvUpload']->storeAs(
+            'student-documents/'.$studentId.'/cv',
+            Str::uuid().'.'.$extension,
+            'local'
+        );
+
+        if (! $path) {
+            $this->setNotice('CV gagal disimpan ke penyimpanan. Periksa hak akses folder storage.', 'error');
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($studentId, $path, $fileName): void {
+                $documentValues = [
+                    'file_name' => $fileName,
+                    'file_url' => $path,
+                    'verification_status' => 'PENDING',
+                    'verification_note' => 'CV diunggah oleh mahasiswa dan siap digunakan untuk melamar lowongan. Menunggu peninjauan bila diperlukan.',
+                    'verified_at' => null,
+                    'updated_at' => now(),
+                ];
+                $existingDocument = DB::table('student_documents')
+                    ->where('id_student', $studentId)
+                    ->where('document_type', 'CV')
+                    ->orderByDesc('updated_at')
+                    ->orderByDesc('id_student_document')
+                    ->first();
+
+                if ($existingDocument) {
+                    DB::table('student_documents')
+                        ->where('id_student_document', $existingDocument->id_student_document)
+                        ->update($documentValues);
+                } else {
+                    $insertValues = $documentValues + [
+                        'id_student' => $studentId,
+                        'document_type' => 'CV',
+                    ];
+                    if (Schema::hasColumn('student_documents', 'created_at')) {
+                        $insertValues['created_at'] = now();
+                    }
+                    DB::table('student_documents')->insert($insertValues);
+                }
+
+                if (Schema::hasColumn('students', 'cv_url')) {
+                    DB::table('students')->where('id_student', $studentId)->update([
+                        'cv_url' => $path,
+                        ...(Schema::hasColumn('students', 'updated_at') ? ['updated_at' => now()] : []),
+                    ]);
+                }
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            report($exception);
+            $this->setNotice('CV gagal disimpan ke database. Periksa migrasi tabel student_documents dan kolom students.cv_url.', 'error');
+            return;
+        }
+
+        $this->cvUpload = null;
+        $this->resetValidation('cvUpload');
+        $this->loadProfile();
+        $this->setNotice('CV berhasil diunggah dan sekarang dapat dilampirkan pada lamaran kerja.', 'success');
     }
 
     // ------------------------- Portfolio -------------------------
@@ -307,11 +503,6 @@ class Account extends Component
         $student = $this->currentStudent();
         abort_unless($student, 403);
 
-        if (! Schema::hasTable('student_portfolio_revisions')) {
-            $this->setNotice('Tabel student_portfolio_revisions belum tersedia. Jalankan SQL tambahan portofolio terlebih dahulu.', 'error');
-            return;
-        }
-
         $portfolio = DB::table('student_portfolios')
             ->where('id_portfolio', $portfolioId)
             ->where('id_student', (string) $student->id_student)
@@ -381,7 +572,18 @@ class Account extends Component
             return;
         }
         if (! Schema::hasTable('student_portfolios')) {
-            $this->setNotice('Tabel student_portfolios belum tersedia. Jalankan SQL student_account_features.sql terlebih dahulu.', 'error');
+            $this->setNotice('Tabel portofolio mahasiswa belum tersedia. Jalankan php artisan migrate terlebih dahulu.', 'error');
+            return;
+        }
+
+        $requiredPortfolioColumns = [
+            'id_portfolio', 'id_student', 'title', 'category', 'execution_type', 'client_name',
+            'period_label', 'summary', 'responsibilities', 'tech_stack', 'figma_url', 'github_url',
+            'demo_url', 'thumbnail_path', 'report_path', 'publication_status', 'created_at', 'updated_at',
+        ];
+        $missingPortfolioColumns = array_values(array_diff($requiredPortfolioColumns, Schema::getColumnListing('student_portfolios')));
+        if ($missingPortfolioColumns !== []) {
+            $this->setNotice('Struktur tabel portofolio belum lengkap ('.implode(', ', $missingPortfolioColumns).'). Jalankan php artisan migrate, lalu coba lagi.', 'error');
             return;
         }
 
@@ -390,30 +592,33 @@ class Account extends Component
             $existingRecord = DB::table('student_portfolios')
                 ->where('id_portfolio', $this->editingPortfolioId)
                 ->where('id_student', (string) $student->id_student)
-                ->when($this->portfolioUpdateMode, fn ($query) => $query->where('publication_status', 'PUBLISHED'), fn ($query) => $query->where('publication_status', 'DRAFT'))
+                ->when(
+                    $this->portfolioUpdateMode,
+                    fn ($query) => $query->where('publication_status', 'PUBLISHED'),
+                    fn ($query) => $query->where('publication_status', 'DRAFT')
+                )
                 ->first();
             abort_unless($existingRecord, 404);
         }
 
-        if ($this->portfolioUpdateMode && ! Schema::hasTable('student_portfolio_revisions')) {
-            $this->setNotice('Tabel student_portfolio_revisions belum tersedia. Jalankan SQL tambahan portofolio agar pembaruan karya tidak menimpa versi publik.', 'error');
-            return;
-        }
-        if (! $this->portfolioUpdateMode && count($this->portfolioGalleryImages) > 0 && ! Schema::hasTable('student_portfolio_media')) {
-            $this->setNotice('Tabel student_portfolio_media belum tersedia. Jalankan SQL tambahan portofolio sebelum mengunggah gambar galeri.', 'error');
+        if (count($this->portfolioGalleryImages) > 0 && ! Schema::hasTable('student_portfolio_media')) {
+            $this->setNotice('Tabel galeri portofolio belum tersedia. Jalankan php artisan migrate terlebih dahulu atau hapus gambar galeri tambahan.', 'error');
             return;
         }
 
-        $thumbnailRequired = $submitForReview && ! ($existingRecord && $existingRecord->thumbnail_path);
+        // Portofolio baru dan pembaruan portofolio publik langsung diterbitkan.
+        // Tombol Simpan Draft tetap menghasilkan DRAFT untuk karya baru/belum terbit.
+        $publishImmediately = $submitForReview || $this->portfolioUpdateMode;
+        $thumbnailRequired = $publishImmediately && ! ($existingRecord && $existingRecord->thumbnail_path);
         $rules = [
             'portfolioTitle' => ['required', 'string', 'min:5', 'max:80'],
             'portfolioCategory' => ['required', 'string', 'max:100'],
             'portfolioExecutionType' => ['required', 'string', 'max:100'],
             'portfolioClient' => ['nullable', 'string', 'max:180'],
             'portfolioPeriod' => ['nullable', 'string', 'max:100'],
-            'portfolioSummary' => [$submitForReview ? 'required' : 'nullable', 'string', 'min:'.($submitForReview ? '40' : '0'), 'max:3000'],
-            'portfolioResponsibilities' => [$submitForReview ? 'required' : 'nullable', 'string', 'min:'.($submitForReview ? '10' : '0'), 'max:1500'],
-            'portfolioTechStack' => [$submitForReview ? 'required' : 'nullable', 'string', 'min:'.($submitForReview ? '2' : '0'), 'max:800'],
+            'portfolioSummary' => [$publishImmediately ? 'required' : 'nullable', 'string', 'min:'.($publishImmediately ? '40' : '0'), 'max:3000'],
+            'portfolioResponsibilities' => [$publishImmediately ? 'required' : 'nullable', 'string', 'min:'.($publishImmediately ? '10' : '0'), 'max:1500'],
+            'portfolioTechStack' => [$publishImmediately ? 'required' : 'nullable', 'string', 'min:'.($publishImmediately ? '2' : '0'), 'max:800'],
             'portfolioFigmaUrl' => ['nullable', 'url', 'max:255'],
             'portfolioGithubUrl' => ['nullable', 'url', 'regex:/^https?:\/\/(www\.)?github\.com\//i', 'max:255'],
             'portfolioDemoUrl' => ['nullable', 'url', 'max:255'],
@@ -428,24 +633,51 @@ class Account extends Component
             'portfolioTitle.min' => 'Judul proyek minimal 5 karakter.',
             'portfolioSummary.min' => 'Ringkasan proyek minimal 40 karakter.',
             'portfolioResponsibilities.required' => 'Jelaskan peran dan kontribusi utama kamu.',
-            'portfolioThumbnail.required' => 'Thumbnail wajib diunggah untuk mengirim portofolio ke kurasi.',
+            'portfolioThumbnail.required' => 'Thumbnail wajib diunggah untuk menerbitkan portofolio.',
             'portfolioThumbnail.max' => 'Thumbnail maksimal 5 MB.',
             'portfolioGalleryImages.max' => 'Maksimal 4 gambar galeri tambahan.',
             'portfolioGalleryImages.*.max' => 'Setiap gambar galeri maksimal 5 MB.',
             'portfolioReport.max' => 'Dokumen laporan maksimal 10 MB.',
             'portfolioGithubUrl.regex' => 'Repository harus menggunakan URL GitHub.',
         ];
-        $this->validate($rules, $messages);
+
+        try {
+            $this->validate($rules, $messages, [
+                'portfolioTitle' => 'Judul proyek',
+                'portfolioSummary' => 'Ringkasan proyek',
+                'portfolioResponsibilities' => 'Peran dan kontribusi',
+                'portfolioTechStack' => 'Teknologi yang digunakan',
+                'portfolioThumbnail' => 'Thumbnail proyek',
+                'portfolioReport' => 'Dokumen laporan',
+            ]);
+        } catch (ValidationException $exception) {
+            $firstError = (string) array_key_first($exception->errors());
+            $this->portfolioStep = match (true) {
+                str_starts_with($firstError, 'portfolioTitle'),
+                str_starts_with($firstError, 'portfolioCategory'),
+                str_starts_with($firstError, 'portfolioExecutionType'),
+                str_starts_with($firstError, 'portfolioClient'),
+                str_starts_with($firstError, 'portfolioPeriod') => 1,
+                str_starts_with($firstError, 'portfolioSummary'),
+                str_starts_with($firstError, 'portfolioResponsibilities'),
+                str_starts_with($firstError, 'portfolioTechStack') => 2,
+                str_starts_with($firstError, 'portfolioFigmaUrl'),
+                str_starts_with($firstError, 'portfolioGithubUrl'),
+                str_starts_with($firstError, 'portfolioDemoUrl'),
+                str_starts_with($firstError, 'portfolioThumbnail'),
+                str_starts_with($firstError, 'portfolioGalleryImages'),
+                str_starts_with($firstError, 'portfolioReport') => 3,
+                default => $this->portfolioStep,
+            };
+            throw $exception;
+        }
 
         $studentId = (string) $student->id_student;
         $storedPaths = [];
+        $databaseSaved = false;
 
         try {
-            $baseFolder = 'student-portfolios/'.$studentId;
-            $targetFolder = $this->portfolioUpdateMode
-                ? $baseFolder.'/pending-updates/'.$this->editingPortfolioId
-                : $baseFolder;
-
+            $targetFolder = 'student-portfolios/'.$studentId;
             $thumbnailPath = $this->portfolioThumbnail?->store($targetFolder.'/thumbnails', 'local');
             if ($thumbnailPath) $storedPaths[] = $thumbnailPath;
             $reportPath = $this->portfolioReport?->store($targetFolder.'/reports', 'local');
@@ -473,45 +705,38 @@ class Account extends Component
                 'demo_url' => filled($this->portfolioDemoUrl) ? trim($this->portfolioDemoUrl) : null,
                 'thumbnail_path' => $thumbnailPath ?: ($existingRecord->thumbnail_path ?? null),
                 'report_path' => $reportPath ?: ($existingRecord->report_path ?? null),
-                'publication_status' => $this->portfolioUpdateMode
-                    ? 'PUBLISHED'
-                    : ($submitForReview ? 'PENDING_REVIEW' : 'DRAFT'),
+                'publication_status' => $publishImmediately ? 'PUBLISHED' : 'DRAFT',
                 'updated_at' => now(),
             ];
 
-            if ($this->portfolioUpdateMode) {
-                $nextVersion = ((int) DB::table('student_portfolio_revisions')
-                    ->where('id_portfolio', $this->editingPortfolioId)
-                    ->max('version_number')) + 1;
-                $payload = $portfolioValues;
-                $payload['gallery_paths'] = $galleryPaths;
-
-                DB::table('student_portfolio_revisions')->insert([
-                    'id_portfolio' => $this->editingPortfolioId,
-                    'version_number' => $nextVersion,
-                    'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                    'status' => 'PENDING_REVIEW',
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                $portfolioId = $this->editingPortfolioId;
-                $resultType = 'updated';
-            } else {
+            $oldPathsToDelete = [];
+            $portfolioId = DB::transaction(function () use ($portfolioValues, $galleryPaths, $existingRecord, $studentId, $thumbnailPath, $reportPath, &$oldPathsToDelete): int {
                 if ($existingRecord) {
                     DB::table('student_portfolios')
                         ->where('id_portfolio', $this->editingPortfolioId)
                         ->where('id_student', $studentId)
                         ->update($portfolioValues);
-                    $portfolioId = $this->editingPortfolioId;
-                    if ($thumbnailPath && $existingRecord->thumbnail_path) Storage::disk('local')->delete($existingRecord->thumbnail_path);
-                    if ($reportPath && $existingRecord->report_path) Storage::disk('local')->delete($existingRecord->report_path);
+                    $portfolioId = (int) $this->editingPortfolioId;
+
+                    if ($thumbnailPath && $existingRecord->thumbnail_path) {
+                        $oldPathsToDelete[] = $existingRecord->thumbnail_path;
+                    }
+                    if ($reportPath && $existingRecord->report_path) {
+                        $oldPathsToDelete[] = $existingRecord->report_path;
+                    }
                 } else {
                     $portfolioValues['created_at'] = now();
-                    $portfolioId = (int) DB::table('student_portfolios')->insertGetId($portfolioValues);
+                    // Kolom auto-increment POLAR bernama id_portfolio.
+                    $portfolioId = (int) DB::table('student_portfolios')->insertGetId($portfolioValues, 'id_portfolio');
+                    if ($portfolioId < 1) {
+                        throw new \RuntimeException('Database tidak mengembalikan id_portfolio setelah insert.');
+                    }
                 }
 
-                if ($galleryPaths !== [] && Schema::hasTable('student_portfolio_media')) {
-                    $existingSort = (int) DB::table('student_portfolio_media')->where('id_portfolio', $portfolioId)->max('sort_order');
+                if ($galleryPaths !== []) {
+                    $existingSort = (int) DB::table('student_portfolio_media')
+                        ->where('id_portfolio', $portfolioId)
+                        ->max('sort_order');
                     foreach ($galleryPaths as $index => $path) {
                         DB::table('student_portfolio_media')->insert([
                             'id_portfolio' => $portfolioId,
@@ -523,13 +748,20 @@ class Account extends Component
                         ]);
                     }
                 }
-                $resultType = 'submitted';
+
+                return $portfolioId;
+            }, 3);
+
+            $databaseSaved = true;
+            foreach (array_unique($oldPathsToDelete) as $oldPath) {
+                Storage::disk('local')->delete($oldPath);
             }
 
+            $resultType = $this->portfolioUpdateMode ? 'updated' : 'submitted';
             $this->closePortfolioForm();
             $this->loadPortfolioRecords();
 
-            if ($submitForReview) {
+            if ($publishImmediately) {
                 $this->redirectRoute('student.portfolio.result', [
                     'portfolio' => $portfolioId,
                     'type' => $resultType,
@@ -537,13 +769,21 @@ class Account extends Component
                 return;
             }
 
-            $this->setNotice('Draft portofolio berhasil disimpan. Kamu dapat melanjutkan pengisian dan mengirimkannya untuk kurasi.', 'success');
-        } catch (Throwable $exception) {
-            foreach ($storedPaths as $path) {
-                Storage::disk('local')->delete($path);
+            $this->setNotice('Draft portofolio berhasil disimpan. Kamu dapat menerbitkannya kapan saja setelah siap.', 'success');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if (! $databaseSaved) {
+                foreach ($storedPaths as $path) Storage::disk('local')->delete($path);
             }
             report($exception);
-            $this->setNotice('Portofolio gagal disimpan. Periksa log Laravel dan pastikan tabel pendukung portofolio sudah dibuat.', 'error');
+            $this->setNotice('Database menolak penyimpanan portofolio. Jalankan php artisan migrate, pastikan id_portfolio merupakan AUTO_INCREMENT, lalu coba kembali.', 'error');
+        } catch (Throwable $exception) {
+            if (! $databaseSaved) {
+                foreach ($storedPaths as $path) Storage::disk('local')->delete($path);
+            }
+            report($exception);
+            $this->setNotice($databaseSaved
+                ? 'Portofolio sudah tersimpan, tetapi daftar gagal dimuat ulang. Muat ulang halaman untuk melihat hasilnya.'
+                : 'Portofolio gagal disimpan. Berkas unggahan dibersihkan; periksa log Laravel untuk rincian kesalahan.', 'error');
         }
     }
 
@@ -686,7 +926,7 @@ class Account extends Component
             return $data;
         })->all();
         $this->publishedPortfolioCount = $rows->where('publication_status', 'PUBLISHED')->count();
-        $this->pendingPortfolioCount = $rows->where('publication_status', 'PENDING_REVIEW')->count();
+        $this->pendingPortfolioCount = $rows->where('publication_status', 'DRAFT')->count();
     }
 
     public function downloadPortfolioAsset(int $portfolioId, string $asset): ?StreamedResponse
@@ -1049,6 +1289,30 @@ class Account extends Component
         $this->loadPendingOffers();
         $this->loadStudentOrders();
         $this->setNotice('Penawaran ditolak. Status penawaran telah diperbarui.', 'success');
+    }
+
+    public function openLegacyOrderChat(int $orderId): void
+    {
+        $student = $this->currentStudent();
+        abort_unless($student, 403);
+
+        $conversationId = app(\App\Services\MarketplaceOrderChatService::class)
+            ->ensureLegacyOrderConversation($orderId, (int) $student->id_user);
+
+        session()->put('polar.student.selected_conversation', $conversationId);
+        $this->redirectRoute('student.messages', navigate: true);
+    }
+
+    public function openMarketplaceOrderChat(int $marketplaceOrderId): void
+    {
+        $student = $this->currentStudent();
+        abort_unless($student, 403);
+
+        $conversationId = app(\App\Services\MarketplaceOrderChatService::class)
+            ->ensureConversation($marketplaceOrderId, (int) $student->id_user);
+
+        session()->put('polar.student.selected_conversation', $conversationId);
+        $this->redirectRoute('student.messages', navigate: true);
     }
 
     private function loadPendingOffers(): void
@@ -1431,7 +1695,7 @@ class Account extends Component
         $student = $this->currentStudent();
         abort_unless($student, 403);
         if (! Schema::hasTable('student_payout_accounts')) {
-            $this->setNotice('Tabel student_payout_accounts belum tersedia. Import SQL pengelolaan rekening terlebih dahulu.', 'error');
+            $this->setNotice('Tabel student_payout_accounts belum tersedia. Jalankan migrasi pengelolaan rekening terlebih dahulu.', 'error');
             return;
         }
 
@@ -1442,7 +1706,7 @@ class Account extends Component
             'payoutAccountType' => ['required', 'in:BANK,EWALLET'],
             'payoutProvider' => ['required', 'in:'.$providers],
             'payoutAccountHolder' => ['required', 'string', 'min:3', 'max:120'],
-            'payoutAccountNumber' => ['required', 'string', 'min:8', 'max:32', 'regex:/^\\+?[0-9][0-9\\s-]{6,30}$/'],
+            'payoutAccountNumber' => ['required', 'string', 'min:8', 'max:32', 'regex:/^\+?[0-9][0-9\s-]{6,30}$/'],
             'payoutProof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ], [
             'payoutAccountNumber.regex' => 'Nomor rekening atau nomor HP e-wallet tidak valid.',
@@ -1450,29 +1714,56 @@ class Account extends Component
             'payoutProof.max' => 'Ukuran bukti rekening maksimal 5 MB.',
         ]);
 
-        $normalized = preg_replace('/\\s+|-/', '', $validated['payoutAccountNumber']);
+        $normalized = preg_replace('/\s+|-/', '', $validated['payoutAccountNumber']);
         $proofPath = null;
         try {
             $proofPath = $this->payoutProof?->store('student-payout-accounts/'.$student->id_student, 'local');
-            DB::table('student_payout_accounts')->insert([
-                'id_student' => (string) $student->id_student,
-                'account_type' => $validated['payoutAccountType'],
-                'provider_name' => $validated['payoutProvider'],
-                'account_holder' => trim($validated['payoutAccountHolder']),
-                'account_number_encrypted' => Crypt::encryptString($normalized),
-                'account_last4' => substr($normalized, -4),
-                'proof_path' => $proofPath,
-                'verification_status' => 'PENDING_VERIFICATION',
-                'is_primary' => 0,
-                'review_note' => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+
+            DB::transaction(function () use ($student, $validated, $normalized, $proofPath): void {
+                DB::table('student_payout_accounts')
+                    ->where('id_student', (string) $student->id_student)
+                    ->update(['is_primary' => 0, 'updated_at' => now()]);
+
+                $accountId = DB::table('student_payout_accounts')->insertGetId([
+                    'id_student' => (string) $student->id_student,
+                    'account_type' => $validated['payoutAccountType'],
+                    'provider_name' => $validated['payoutProvider'],
+                    'account_holder' => trim($validated['payoutAccountHolder']),
+                    'account_number_encrypted' => Crypt::encryptString($normalized),
+                    'account_last4' => substr($normalized, -4),
+                    'proof_path' => $proofPath,
+                    'verification_status' => 'VERIFIED',
+                    'is_primary' => 1,
+                    'review_note' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                if (Schema::hasTable('student_freelance_marketplace_payouts')) {
+                    $payoutUpdates = [
+                        'payout_account_id' => $accountId,
+                        'payout_status' => 'READY_FOR_PAYOUT',
+                        'updated_at' => now(),
+                    ];
+                    if (Schema::hasColumn('student_freelance_marketplace_payouts', 'holding_status')) {
+                        $payoutUpdates['holding_status'] = 'RELEASE_READY';
+                    }
+                    DB::table('student_freelance_marketplace_payouts')
+                        ->where('seller_student_id', (string) $student->id_student)
+                        ->whereIn('payout_status', ['WAITING_STUDENT_ACCOUNT', 'READY_FOR_PAYOUT'])
+                        ->update(['payout_account_id' => $accountId, 'updated_at' => now()]);
+
+                    DB::table('student_freelance_marketplace_payouts')
+                        ->where('seller_student_id', (string) $student->id_student)
+                        ->where('payout_status', 'WAITING_STUDENT_ACCOUNT')
+                        ->update($payoutUpdates);
+                }
+            });
 
             $this->closePayoutForm();
             $this->loadWalletAccounts();
-            $this->walletTab = 'verification';
-            $this->setNotice('Rekening berhasil didaftarkan dan menunggu verifikasi admin. Rekening belum dapat digunakan untuk pencairan.', 'success');
+            $this->walletTab = 'accounts';
+            $this->setNotice('Rekening berhasil disimpan, langsung aktif, dan menjadi rekening utama untuk pencairan.', 'success');
         } catch (Throwable $exception) {
             if ($proofPath) Storage::disk('local')->delete($proofPath);
             report($exception);
@@ -1482,14 +1773,62 @@ class Account extends Component
 
     public function setWalletTab(string $tab): void
     {
-        if (in_array($tab, ['accounts', 'add', 'verification'], true)) {
-            if ($tab === 'add') {
-                $this->openPayoutForm('BANK');
-                return;
-            }
-            $this->walletTab = $tab;
-            $this->payoutFormOpen = false;
+        if ($tab === 'add') {
+            $this->openPayoutForm('BANK');
+            return;
         }
+
+        if (in_array($tab, ['accounts', 'verification'], true)) {
+            $this->walletTab = 'accounts';
+            $this->payoutFormOpen = false;
+            $this->loadWalletAccounts();
+        }
+    }
+
+    public function makePrimaryPayoutAccount(int $accountId): void
+    {
+        $student = $this->currentStudent();
+        abort_unless($student, 403);
+
+        $account = DB::table('student_payout_accounts')
+            ->where('id_payout_account', $accountId)
+            ->where('id_student', (string) $student->id_student)
+            ->first();
+        abort_unless($account, 404);
+        abort_unless($account->verification_status === 'VERIFIED', 409, 'Rekening tidak aktif. Hapus lalu daftarkan ulang rekening yang benar.');
+
+        DB::transaction(function () use ($student, $accountId): void {
+            DB::table('student_payout_accounts')
+                ->where('id_student', (string) $student->id_student)
+                ->update(['is_primary' => 0, 'updated_at' => now()]);
+            DB::table('student_payout_accounts')
+                ->where('id_payout_account', $accountId)
+                ->where('id_student', (string) $student->id_student)
+                ->update(['is_primary' => 1, 'updated_at' => now()]);
+
+            if (Schema::hasTable('student_freelance_marketplace_payouts')) {
+                $payoutUpdates = [
+                    'payout_account_id' => $accountId,
+                    'payout_status' => 'READY_FOR_PAYOUT',
+                    'updated_at' => now(),
+                ];
+                if (Schema::hasColumn('student_freelance_marketplace_payouts', 'holding_status')) {
+                    $payoutUpdates['holding_status'] = 'RELEASE_READY';
+                }
+                DB::table('student_freelance_marketplace_payouts')
+                    ->where('seller_student_id', (string) $student->id_student)
+                    ->whereIn('payout_status', ['WAITING_STUDENT_ACCOUNT', 'READY_FOR_PAYOUT'])
+                    ->update(['payout_account_id' => $accountId, 'updated_at' => now()]);
+
+                DB::table('student_freelance_marketplace_payouts')
+                    ->where('seller_student_id', (string) $student->id_student)
+                    ->where('payout_status', 'WAITING_STUDENT_ACCOUNT')
+                    ->update($payoutUpdates);
+            }
+        });
+
+        $this->loadWalletAccounts();
+        $this->setNotice('Rekening utama pencairan berhasil diperbarui.', 'success');
     }
 
     public function deletePayoutAccount(int $accountId): void
@@ -1501,12 +1840,18 @@ class Account extends Component
             ->where('id_student', (string) $student->id_student)
             ->first();
         abort_unless($account, 404);
-        abort_unless(! $account->is_primary && in_array($account->verification_status, ['PENDING_VERIFICATION', 'REJECTED'], true), 403);
+        abort_unless(! $account->is_primary, 403, 'Pilih rekening lain sebagai rekening utama sebelum menghapus rekening ini.');
+        if (Schema::hasTable('student_freelance_marketplace_payouts')) {
+            $usedInPayoutHistory = DB::table('student_freelance_marketplace_payouts')
+                ->where('payout_account_id', $accountId)
+                ->exists();
+            abort_unless(! $usedInPayoutHistory, 409, 'Rekening sudah tercatat pada riwayat pencairan dan tidak dapat dihapus.');
+        }
 
         DB::table('student_payout_accounts')->where('id_payout_account', $accountId)->delete();
         if ($account->proof_path) Storage::disk('local')->delete($account->proof_path);
         $this->loadWalletAccounts();
-        $this->setNotice('Data rekening yang belum terverifikasi berhasil dihapus.', 'success');
+        $this->setNotice('Data rekening berhasil dihapus.', 'success');
     }
 
     public function downloadPayoutProof(int $accountId): ?StreamedResponse
@@ -1794,6 +2139,10 @@ class Account extends Component
             $this->programStudy = $this->institution = $this->academicStatus = '';
             $this->semesterLabel = $this->advisorName = '';
             $this->whatsappNumber = $this->industryEmail = $this->domicile = $this->bio = '';
+            $this->cvAvailable = false;
+            $this->cvFileName = '';
+            $this->profilePhotoUrl = '';
+            $this->cvStatus = 'Belum diunggah';
             return;
         }
 
@@ -1804,6 +2153,8 @@ class Account extends Component
         $studentData = (array) $student;
 
         $this->fullName = (string) (($user->full_name ?? null) ?: ($student->name ?? ''));
+        $photoPath = trim((string) ($student->profile_photo ?? ''));
+        $this->profilePhotoUrl = StudentProfilePhoto::url($photoPath, $student->id_student) ?? '';
         $this->campusEmail = (string) ($user->email ?? '');
         $this->studentNumber = (string) ($student->student_number ?? '');
         $this->programStudy = $this->firstValue($studentData, ['program_study', 'study_program', 'program_name', 'prodi', 'major']);
@@ -1816,7 +2167,60 @@ class Account extends Component
         $this->industryEmail = (string) ($detail->industry_email ?? '');
         $this->domicile = (string) ($detail->domicile ?? '');
         $this->bio = (string) ($detail->bio ?? '');
+        $cvDocument = Schema::hasTable('student_documents')
+            ? DB::table('student_documents')->where('id_student', (string) $student->id_student)->where('document_type', 'CV')->orderByDesc('updated_at')->first()
+            : null;
+        $cvPath = trim((string) (($student->cv_url ?? '') ?: ($cvDocument->file_url ?? '')));
+        $this->cvAvailable = $cvPath !== '';
+        $this->cvFileName = (string) ($cvDocument->file_name ?? ($cvPath !== '' ? basename((string) parse_url($cvPath, PHP_URL_PATH)) : ''));
+        $this->cvStatus = match (strtoupper((string) ($cvDocument->verification_status ?? ''))) {
+            'VERIFIED', 'APPROVED' => 'Terverifikasi',
+            'REJECTED' => 'Perlu diperbarui',
+            'PENDING' => 'Menunggu peninjauan',
+            'DEMO' => 'Dokumen demo',
+            default => $this->cvAvailable ? 'Siap digunakan untuk lamaran' : 'Belum diunggah',
+        };
         $this->profileReady = true;
+    }
+
+    private function loadFreelanceReputation(): void
+    {
+        $student = $this->currentStudent();
+        $this->freelanceReputation = ['score' => 60, 'completed' => 0, 'active' => 0, 'total' => 0, 'cancelled' => 0, 'rating' => 0, 'reviews' => 0];
+        $this->freelanceRecentReviews = [];
+        $this->freelanceRecentProjects = [];
+        $this->publicFreelancerProfileUrl = '';
+        if (! $student || ! Schema::hasTable('student_freelance_marketplace_orders')) return;
+
+        $studentId = (string) $student->id_student;
+        $this->publicFreelancerProfileUrl = route('freelancer.public', ['student' => $studentId]);
+        $reputation = Schema::hasTable('student_freelance_reputations')
+            ? DB::table('student_freelance_reputations')->where('id_student', $studentId)->first()
+            : null;
+        $this->freelanceReputation = [
+            'score' => (float) ($reputation->reputation_score ?? 60),
+            'completed' => (int) ($reputation->jobs_completed ?? DB::table('student_freelance_marketplace_orders')->where('seller_student_id', $studentId)->where('status', 'COMPLETED')->count()),
+            'active' => (int) ($reputation->jobs_active ?? DB::table('student_freelance_marketplace_orders')->where('seller_student_id', $studentId)->whereIn('status', ['IN_PROGRESS','SUBMITTED_FOR_REVIEW','REVISION_REQUESTED','UNDER_REVIEW'])->count()),
+            'total' => (int) ($reputation->jobs_total ?? DB::table('student_freelance_marketplace_orders')->where('seller_student_id', $studentId)->count()),
+            'cancelled' => (int) ($reputation->jobs_cancelled ?? DB::table('student_freelance_marketplace_orders')->where('seller_student_id', $studentId)->where('status', 'CANCELLED')->count()),
+            'rating' => (float) ($reputation->average_rating ?? 0),
+            'reviews' => (int) ($reputation->review_count ?? 0),
+        ];
+
+        if (Schema::hasTable('student_freelance_marketplace_reviews')) {
+            $this->freelanceRecentReviews = DB::table('student_freelance_marketplace_reviews as r')
+                ->leftJoin('users as u', 'u.id_user', '=', 'r.reviewer_user_id')
+                ->leftJoin('student_freelance_marketplace_orders as o', 'o.id_marketplace_order', '=', 'r.marketplace_order_id')
+                ->where('r.seller_student_id', $studentId)->where('r.is_visible', 1)
+                ->orderByDesc('r.created_at')->limit(5)
+                ->get(['r.rating', 'r.comment', 'r.created_at', 'u.full_name', 'o.service_title'])
+                ->map(fn ($row): array => (array) $row)->all();
+        }
+        $this->freelanceRecentProjects = DB::table('student_freelance_marketplace_orders')
+            ->where('seller_student_id', $studentId)->where('status', 'COMPLETED')
+            ->orderByDesc('completed_at')->limit(5)
+            ->get(['order_code', 'service_title', 'amount', 'completed_at'])
+            ->map(fn ($row): array => (array) $row)->all();
     }
 
     private function firstValue(array $row, array $keys): string

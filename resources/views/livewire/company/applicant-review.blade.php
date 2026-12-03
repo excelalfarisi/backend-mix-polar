@@ -1,4 +1,5 @@
 <div class="ar-page">
+<style>.ar-profile-avatar-link,.ar-avatar-profile-link{color:inherit;text-decoration:none;cursor:pointer}</style>
     <style>
         .ar-page{display:grid;gap:12px;min-width:0;color:#122b45;font-family:Inter,"Segoe UI",Arial,sans-serif}
         .ar-page button,.ar-page input,.ar-page textarea{font:inherit}
@@ -77,10 +78,10 @@
             <div class="ar-stack">
                 <section class="ar-detail-panel">
                     <div class="ar-profile-top">
-                        <div class="ar-profile-avatar">
+                        <a class="ar-profile-avatar ar-profile-avatar-link" href="{{ route('freelancer.public', ['student' => $candidate->id_student]) }}" aria-label="Lihat profil {{ $candidate->display_name }}">
                             @if($candidate->photo_url)<img src="{{ $candidate->photo_url }}" alt="Foto {{ $candidate->display_name }}">@else{{ collect(explode(' ',trim($candidate->display_name)))->filter()->take(2)->map(fn($part)=>mb_substr($part,0,1))->implode('') }}@endif
-                        </div>
-                        <div><h2>{{ $candidate->display_name }}</h2><p>{{ $candidate->student_number ?: 'NIM belum tersedia' }} · {{ $candidate->program_study ?: 'Program studi belum dilengkapi' }}</p><p><span class="ar-status {{ $candidate->status==='SUBMITTED'?'submitted':($candidate->status==='REVIEWING'?'reviewing':($candidate->status==='ACCEPTED'?'accepted':'rejected')) }}">{{ ['SUBMITTED'=>'Review Berkas','REVIEWING'=>'Screening & Wawancara','ACCEPTED'=>'Siap SPK / Diterima','REJECTED'=>'Tidak Lolos'][$candidate->status] ?? $candidate->status }}</span></p></div>
+                        </a>
+                        <div><h2><a href="{{ route('freelancer.public', ['student' => $candidate->id_student]) }}" style="color:inherit;text-decoration:none">{{ $candidate->display_name }}</a></h2><p>{{ $candidate->student_number ?: 'NIM belum tersedia' }} · {{ $candidate->program_study ?: 'Program studi belum dilengkapi' }}</p><p><span class="ar-status {{ $candidate->status==='SUBMITTED'?'submitted':($candidate->status==='REVIEWING'?'reviewing':($candidate->status==='ACCEPTED'?'accepted':'rejected')) }}">{{ ['SUBMITTED'=>'Review Berkas','REVIEWING'=>'Screening & Wawancara','ACCEPTED'=>'Siap SPK / Diterima','REJECTED'=>'Tidak Lolos'][$candidate->status] ?? $candidate->status }}</span></p></div>
                     </div>
                     <div class="ar-info-grid">
                         <div class="ar-info"><small>Email</small><strong>{{ $candidate->email ?: 'Belum tersedia' }}</strong></div>
@@ -182,11 +183,11 @@
         @if($featuredApplicant)
             <article class="ar-featured" wire:key="featured-applicant-{{ $featuredApplicant->id_application }}">
                 <div class="ar-featured-head">
-                    <div class="ar-avatar">
+                    <a class="ar-avatar ar-avatar-profile-link" href="{{ route('freelancer.public', ['student' => $featuredApplicant->id_student]) }}" aria-label="Lihat profil {{ $featuredApplicant->display_name }}">
                         @if($featuredApplicant->photo_url)<img src="{{ $featuredApplicant->photo_url }}" alt="Foto {{ $featuredApplicant->display_name }}">@else{{ collect(explode(' ',trim($featuredApplicant->display_name)))->filter()->take(2)->map(fn($part)=>mb_substr($part,0,1))->implode('') }}@endif
-                    </div>
+                    </a>
                     <div class="ar-featured-identity">
-                        <div class="ar-featured-name"><h2>{{ $featuredApplicant->display_name }}</h2><span class="ar-featured-tag">Kandidat Unggulan #1</span></div>
+                        <div class="ar-featured-name"><h2><a href="{{ route('freelancer.public', ['student' => $featuredApplicant->id_student]) }}" style="color:inherit;text-decoration:none">{{ $featuredApplicant->display_name }}</a></h2><span class="ar-featured-tag">Kandidat Unggulan #1</span></div>
                         <p>{{ $featuredApplicant->education_caption ?: 'Mahasiswa Polinela' }}</p>
                         <span class="ar-npm">● NPM: {{ $featuredApplicant->student_number ?: 'Belum tersedia' }}</span>
                         <div class="ar-featured-facts">
@@ -257,9 +258,9 @@
         <section class="ar-queue-list">
             @forelse($applicants as $applicant)
                 <article class="ar-queue-card" wire:key="applicant-{{ $applicant->id_application }}">
-                    <div class="ar-avatar ar-queue-avatar">@if($applicant->photo_url)<img src="{{ $applicant->photo_url }}" alt="Foto {{ $applicant->display_name }}">@else{{ collect(explode(' ',trim($applicant->display_name)))->filter()->take(2)->map(fn($part)=>mb_substr($part,0,1))->implode('') }}@endif</div>
+                    <a class="ar-avatar ar-queue-avatar ar-avatar-profile-link" href="{{ route('freelancer.public', ['student' => $applicant->id_student]) }}" aria-label="Lihat profil {{ $applicant->display_name }}">@if($applicant->photo_url)<img src="{{ $applicant->photo_url }}" alt="Foto {{ $applicant->display_name }}">@else{{ collect(explode(' ',trim($applicant->display_name)))->filter()->take(2)->map(fn($part)=>mb_substr($part,0,1))->implode('') }}@endif</a>
                     <div class="ar-queue-body">
-                        <div class="ar-queue-name-line"><h3>{{ $applicant->display_name }}</h3><span class="ar-status {{ $applicant->status_class }}">{{ $applicant->status_label }}</span></div>
+                        <div class="ar-queue-name-line"><h3><a href="{{ route('freelancer.public', ['student' => $applicant->id_student]) }}" style="color:inherit;text-decoration:none">{{ $applicant->display_name }}</a></h3><span class="ar-status {{ $applicant->status_class }}">{{ $applicant->status_label }}</span></div>
                         <p>{{ $applicant->major ?: 'Program studi belum dilengkapi' }}@if($applicant->gpa !== '') · IPK {{ number_format((float)$applicant->gpa,2) }}@endif</p>
                         <div class="ar-queue-meta">
                             @if($applicant->portfolio_score !== null)<span><b>Skor {{ number_format((float)$applicant->portfolio_score,0) }}/100</b></span>@endif

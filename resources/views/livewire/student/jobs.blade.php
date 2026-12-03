@@ -1,4 +1,5 @@
 <div class="page-stack jobs-page">
+<style>.company-profile-logo-link{display:inline-flex;flex:none;color:inherit;text-decoration:none;cursor:pointer}.company-profile-name-link{color:inherit;text-decoration:none}.company-profile-name-link:hover{text-decoration:underline}</style>
     <header class="jobs-title-row">
         <div class="jobs-heading-copy">
             <span class="eyebrow jobs-eyebrow"><i></i> PORTAL KARIR VOKASI • POLITEKNIK NEGERI LAMPUNG</span>
@@ -147,10 +148,29 @@
                     </div>
 
                     <div class="job-title-row jobs-card-title-row">
-                        <span class="company-icon jobs-company-icon"><x-polar-icon name="{{ $job['icon'] }}" size="23" /></span>
+                        @if(!empty($job['company_user_id']))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $job['company_user_id']]) }}" class="company-profile-logo-link" aria-label="Lihat profil {{ $job['company_name'] ?? 'Perusahaan' }}">@endif
+                        <span
+                            wire:key="job-company-logo-{{ $job['company_id'] ?: $job['id'] }}-{{ md5((string) ($job['company_logo_url'] ?? '')) }}"
+                            class="company-icon jobs-company-logo-frame {{ !empty($job['company_logo_url']) ? 'has-logo' : '' }}"
+                            aria-label="Logo {{ $job['company_name'] ?? 'Perusahaan' }}"
+                        >
+                            @if (!empty($job['company_logo_url']))
+                                <img
+                                    class="jobs-company-logo-image"
+                                    src="{{ $job['company_logo_url'] }}"
+                                    alt="Logo {{ $job['company_name'] ?? 'Perusahaan' }}"
+                                    loading="lazy"
+                                    decoding="async"
+                                    onerror="this.hidden=true;this.parentElement.classList.add('logo-missing')"
+                                >
+                            @endif
+                            <span class="jobs-company-logo-fallback" aria-hidden="true">
+                                <x-polar-icon name="building" size="23" />
+                            </span>
+                        </span>@if(!empty($job['company_user_id']))</a>@endif
                         <div class="jobs-title-content">
                             <h3>{{ $job['title'] }}</h3>
-                            <p title="{{ $job['company'] }}">{{ $job['company'] }}</p>
+                            <p title="{{ $job['company'] }}">@if(!empty($job['company_user_id']))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $job['company_user_id']]) }}" class="company-profile-name-link">{{ $job['company'] }}</a>@else{{ $job['company'] }}@endif</p>
                         </div>
                     </div>
 

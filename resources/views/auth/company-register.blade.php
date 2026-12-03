@@ -4,7 +4,8 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f8ff">
     <title>Daftar Akun Perusahaan | POLAR</title>
-    <link rel="stylesheet" href="{{ asset('css/polar-company-auth.css') }}?v=20261125-company-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-company-auth.css') }}?v=20261202-auth-layout-repair-2">
+    <link rel="stylesheet" href="{{ asset('css/polar-auth-layout-repair.css') }}?v=20261202-auth-layout-repair-1">
 </head>
 <body class="pco-page">
     @include('auth.partials.company-header')
@@ -20,7 +21,8 @@
 
         <section class="pco-card pco-register-card" aria-labelledby="company-register-title">
             <h2 id="company-register-title">Informasi Akun Perwakilan</h2>
-            <p class="pco-card-intro">Lengkapi data singkat di bawah ini untuk memulai proses pendaftaran akun mitra.</p>
+            <p class="pco-card-intro">Lengkapi data PIC dan perusahaan untuk mengajukan akun mitra POLAR.</p>
+            <div class="pco-info-box" role="note"><span>ⓘ</span> Gmail pribadi (contoh@gmail.com) maupun email institusi/perusahaan boleh digunakan. Setelah formulir dikirim, pendaftaran langsung masuk antrean pemeriksaan Admin POLAR. Akun baru dapat digunakan setelah disetujui.</div>
             @if ($errors->any())<div class="pco-alert pco-alert-error" role="alert">{{ $errors->first() }}</div>@endif
             <form method="POST" action="{{ route('register.company.store') }}" class="pco-form pco-register-form">
                 @csrf
@@ -30,9 +32,9 @@
                 <label for="company-name">Nama Perusahaan / Instansi <b>*</b></label>
                 <div class="pco-input"><span>▦</span><input id="company-name" name="company_name" value="{{ old('company_name') }}" placeholder="Nama resmi perusahaan atau instansi" maxlength="180" required></div>
 
-                <label for="company-register-email">Email Perusahaan <b>*</b></label>
-                <div class="pco-input"><span>✉</span><input id="company-register-email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@perusahaan.com" maxlength="100" autocomplete="email" required></div>
-                <small class="pco-field-note">ⓘ Gunakan email resmi PIC/institusi yang aktif untuk menerima kode OTP dan pemberitahuan Admin.</small>
+                <label for="company-register-email">Email Login PIC (Gmail atau Email Lainnya) <b>*</b></label>
+                <div class="pco-input"><span>✉</span><input id="company-register-email" type="email" name="email" value="{{ old('email') }}" placeholder="contoh@gmail.com" maxlength="100" autocomplete="email" required></div>
+                <small class="pco-field-note">Gunakan email aktif, termasuk Gmail pribadi. Alamat ini menjadi email login dan kontak akun perusahaan Anda.</small>
 
                 <label for="company-phone">Nomor Telepon PIC <b>*</b></label>
                 <div class="pco-input"><span>☎</span><input id="company-phone" type="tel" name="phone" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" maxlength="40" autocomplete="tel" required></div>

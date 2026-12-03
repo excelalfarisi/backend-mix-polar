@@ -701,6 +701,7 @@ class TalentOffer extends Component
                         'title' => 'Penawaran proyek freelance dari '.$this->companyData['name'],
                         'message' => 'Kamu menerima penawaran proyek "'.trim($validated['projectTitle']).'" dengan nilai Rp '.number_format((float) $validated['projectBudget'], 0, ',', '.').'. Kode '.$code.'. Buka Penawaran Kerja & Proyek untuk memeriksa ruang lingkup, deliverables, milestone, dan ketentuan kontrak.',
                         'type' => 'FREELANCE_OFFER',
+                        'action_url' => route('student.freelance', ['tab' => 'company-offers'], false),
                         'is_read' => 0,
                         'read_at' => null,
                         'created_at' => $now,

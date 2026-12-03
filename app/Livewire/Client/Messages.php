@@ -4,6 +4,7 @@ namespace App\Livewire\Client;
 
 use App\Livewire\Client\Concerns\ResolvesClient;
 use App\Services\PolarCustomerService;
+use App\Support\StakeholderAvatar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -131,6 +132,8 @@ class Messages extends Component
                 ->take(2)
                 ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
                 ->implode('');
+            $row->profile_photo_url = StakeholderAvatar::urlForUser($row->partner_user_id ?? null, $row->partner_role ?? null);
+            $row->profile_url = StakeholderAvatar::profileUrlForUser($row->partner_user_id ?? null, $row->partner_role ?? null);
             return $row;
         });
     }
@@ -142,7 +145,7 @@ class Messages extends Component
             return;
         }
 
-        $preferred = session()->pull('polar.client.selected_conversation');
+        $preferred = session()->pull('polar.client.selected_conversation') ?: request()->query('conversation');
         if ($preferred && $this->participantQuery((int) $preferred, $client['user_id'])->exists()) {
             $this->selectedConversation = (int) $preferred;
         }
@@ -273,11 +276,19 @@ class Messages extends Component
                 ->pluck('id_user');
 
             foreach ($recipients as $recipient) {
+                $recipientRole = strtoupper((string) DB::table('users')->where('id_user', $recipient)->value('role'));
+                $conversationUrl = match ($recipientRole) {
+                    'STUDENT' => route('student.messages', ['conversation' => $this->selectedConversation], false),
+                    'CLIENT' => route('client.messages', ['conversation' => $this->selectedConversation], false),
+                    'COMPANY' => route('company.messages', ['conversation' => $this->selectedConversation], false),
+                    default => null,
+                };
                 $this->clientNotification(
                     (int) $recipient,
                     'Pesan baru dari klien',
                     'Kamu menerima pesan baru melalui ruang percakapan POLAR.',
-                    'NEW_MESSAGE'
+                    'NEW_MESSAGE',
+                    $conversationUrl
                 );
             }
         });
@@ -487,8 +498,14 @@ class Messages extends Component
                     }
                     $thread = $threadQuery->get([
                         'm.id_message', 'm.id_user', 'm.message', 'm.attachment_url',
-                        'm.sent_at', 'm.read_at', 'u.full_name',
-                    ]);
+                        'm.sent_at', 'm.read_at', 'u.full_name', 'u.role as sender_role',
+                    ])->map(function ($message): object {
+                        $message->initial = collect(preg_split('/\s+/', trim((string) $message->full_name)))
+                            ->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('');
+                        $message->profile_photo_url = StakeholderAvatar::urlForUser($message->id_user, $message->sender_role ?? null);
+                        $message->profile_url = StakeholderAvatar::profileUrlForUser($message->id_user, $message->sender_role ?? null);
+                        return $message;
+                    });
                 }
             }
 
@@ -532,6 +549,8 @@ class Messages extends Component
                         'CLIENT' => $contact->client_name ?: 'Klien POLAR',
                         default => '',
                     };
+                    $contact->profile_photo_url = StakeholderAvatar::urlForUser($contact->id_user, $contact->role);
+                    $contact->profile_url = StakeholderAvatar::profileUrlForUser($contact->id_user, $contact->role);
                     return $contact;
                 });
         }

@@ -204,6 +204,21 @@ class PortalLoginController extends Controller
             ]);
         }
 
+        if (Schema::hasColumn('users', 'account_status')) {
+            $accountStatus = strtoupper((string) ($user->account_status ?? 'ACTIVE'));
+            $deletedAt = $user->deleted_at ?? null;
+            if ($accountStatus !== 'ACTIVE' || $deletedAt !== null) {
+                RateLimiter::clear($key);
+                $message = match ($accountStatus) {
+                    'BLOCKED' => 'Akun POLAR Anda sedang diblokir oleh administrator.',
+                    'INACTIVE' => 'Akun POLAR Anda sedang dinonaktifkan. Hubungi administrator.',
+                    'DELETED' => 'Akun POLAR Anda sudah dikeluarkan dari portal.',
+                    default => 'Akun POLAR Anda tidak aktif. Hubungi administrator.',
+                };
+                throw ValidationException::withMessages(['email' => $message]);
+            }
+        }
+
         if ($role === 'COMPANY') {
             $companyId = DB::table('companies')->where('id_user', $user->id_user)->value('id_company');
             $verification = $companyId && Schema::hasTable('company_verifications')

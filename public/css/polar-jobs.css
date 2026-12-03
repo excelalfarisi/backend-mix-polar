@@ -178,3 +178,184 @@
     .jobs-detail-modal{padding:20px}
     .jobs-modal-meta{align-items:flex-start;flex-direction:column}
 }
+
+
+/* POLAR jobs page: prevent long text from escaping card boundaries. */
+.jobs-page,
+.jobs-page .jobs-title-row,
+.jobs-page .jobs-heading-copy,
+.jobs-search-panel,
+.jobs-listing-grid,
+.jobs-listing-card,
+.jobs-listing-card .job-card-main,
+.jobs-listing-card .job-card-footer,
+.jobs-listing-card .jobs-title-content,
+.jobs-listing-card .jobs-card-info,
+.jobs-listing-card .jobs-card-note,
+.direct-job-offers,
+.direct-job-offers article {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.jobs-listing-grid {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+}
+
+.jobs-listing-card {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.jobs-listing-card .job-card-main {
+    flex: 1 1 auto;
+    width: 100%;
+}
+
+.jobs-listing-card .job-badges,
+.jobs-listing-card .job-badge-group {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+.jobs-listing-card .jobs-card-title-row {
+    width: 100%;
+    min-width: 0;
+}
+
+.jobs-listing-card .jobs-title-content,
+.jobs-listing-card .jobs-title-content h3,
+.jobs-listing-card .jobs-title-content p {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.jobs-listing-card .jobs-title-content h3 {
+    line-height: 1.35;
+}
+
+.jobs-listing-card .jobs-title-content p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.jobs-listing-card .jobs-card-info {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.jobs-listing-card .jobs-location,
+.jobs-listing-card .jobs-location span,
+.jobs-listing-card .jobs-card-salary,
+.jobs-listing-card .jobs-card-salary span {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.jobs-listing-card .jobs-skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.jobs-listing-card .jobs-skill-tags span {
+    max-width: 100%;
+    height: auto;
+    min-height: 22px;
+    line-height: 1.35;
+    padding: 4px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.jobs-listing-card .jobs-extra-row,
+.jobs-listing-card .jobs-extra-row > span {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.jobs-listing-card .jobs-card-footer {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    min-width: 0;
+}
+
+.jobs-listing-card .jobs-card-note {
+    flex: 1 1 170px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.jobs-listing-card .jobs-card-note span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.jobs-listing-card .jobs-card-actions {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.direct-job-offers h2,
+.direct-job-offers h3,
+.direct-job-offers p,
+.direct-job-offers strong,
+.direct-job-offers small,
+.direct-job-offers article > div {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+}
+
+@media (max-width: 850px) {
+    .jobs-listing-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 620px) {
+    .jobs-listing-card .jobs-card-info {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .jobs-listing-card .jobs-card-actions {
+        width: 100%;
+        flex: 1 1 100%;
+        justify-content: flex-end;
+    }
+}
+
+
+/* Official company identity in student vacancy cards. */
+.jobs-company-icon{position:relative;display:grid;place-items:center;overflow:hidden;flex:none}
+.jobs-company-icon .jobs-company-logo{display:block;width:100%;height:100%;object-fit:contain;padding:4px;border-radius:inherit;background:#fff}
+.jobs-company-logo-fallback{display:none;position:absolute;inset:0;place-items:center;color:#0f2942;background:#e7efff}
+.jobs-company-icon:not(.has-company-logo) .jobs-company-logo-fallback,
+.jobs-company-icon.logo-missing .jobs-company-logo-fallback{display:grid}

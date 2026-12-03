@@ -3,6 +3,8 @@
 namespace App\Livewire\Company;
 
 use App\Services\PolarCustomerService;
+use App\Support\StakeholderAvatar;
+use App\Support\CompanyAccountPhoto;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -63,9 +65,14 @@ class Messages extends Component
             return [];
         }
 
+        $accountPhoto = Schema::hasTable('company_account_profiles')
+            ? DB::table('company_account_profiles')->where('id_company', $company->id_company)->where('id_user', $userId)->value('profile_photo')
+            : null;
+
         return [
             'id' => (int) $company->id_company,
             'user_id' => $userId,
+            'pic_photo_url' => CompanyAccountPhoto::url($accountPhoto, $company->id_company, $userId),
             'name' => (string) $company->company_name,
             'address' => (string) ($company->address ?? ''),
             'logo' => $company->logo,
@@ -122,7 +129,7 @@ class Messages extends Component
             return;
         }
 
-        $preferredConversation = session()->pull('polar.company.selected_conversation');
+        $preferredConversation = session()->pull('polar.company.selected_conversation') ?: request()->query('conversation');
         if ($preferredConversation && $this->participantQuery((int) $preferredConversation, $userId)->exists()) {
             $this->selectedConversation = (int) $preferredConversation;
         }
@@ -205,6 +212,8 @@ class Messages extends Component
         };
         $row->initial = $row->avatar_label ?: collect(preg_split('/\s+/', trim($row->display_name)))
             ->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('');
+        $row->profile_photo_url = StakeholderAvatar::urlForUser($row->partner_user_id ?? null, $row->partner_role ?? null);
+        $row->profile_url = StakeholderAvatar::profileUrlForUser($row->partner_user_id ?? null, $row->partner_role ?? null);
         $row->preview = $row->last_message ?: 'Mulai percakapan ini.';
         $row->time_label = $row->last_message_at
             ? \Carbon\Carbon::parse($row->last_message_at)->format('H:i')
@@ -347,14 +356,25 @@ class Messages extends Component
                     ->pluck('id_user');
 
                 foreach ($recipients as $recipientId) {
-                    DB::table('notifications')->insert([
+                    $recipientRole = strtoupper((string) DB::table('users')->where('id_user', $recipientId)->value('role'));
+                    $conversationUrl = match ($recipientRole) {
+                        'STUDENT' => route('student.messages', ['conversation' => $this->selectedConversation], false),
+                        'CLIENT' => route('client.messages', ['conversation' => $this->selectedConversation], false),
+                        'COMPANY' => route('company.messages', ['conversation' => $this->selectedConversation], false),
+                        default => null,
+                    };
+                    $notification = [
                         'id_user' => $recipientId,
                         'title' => 'Pesan baru dari perusahaan',
                         'message' => 'Kamu menerima pesan baru melalui ruang percakapan POLAR.',
                         'type' => 'NEW_MESSAGE',
+                        'action_url' => $conversationUrl,
                         'is_read' => 0,
                         'created_at' => $now,
-                    ]);
+                        'updated_at' => $now,
+                    ];
+                    $notification = array_intersect_key($notification, array_flip(Schema::getColumnListing('notifications')));
+                    DB::table('notifications')->insert($notification);
                 }
             }
         });
@@ -559,12 +579,15 @@ class Messages extends Component
                     ->get([
                         'm.id_message', 'm.id_user', 'm.message', 'm.attachment_url',
                         'm.sent_at', 'm.read_at', 'sender.full_name as sender_full_name',
+                        'sender.role as sender_role',
                         'sender_participant.avatar_label as sender_avatar',
                     ])
                     ->map(function ($message) use ($userId) {
                         $message->is_mine = (int) $message->id_user === $userId;
                         $message->initial = $message->sender_avatar ?: collect(preg_split('/\s+/', trim($message->sender_full_name)))
                             ->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('');
+                        $message->profile_photo_url = StakeholderAvatar::urlForUser($message->id_user, $message->sender_role ?? null);
+                        $message->profile_url = StakeholderAvatar::profileUrlForUser($message->id_user, $message->sender_role ?? null);
 
                         return $message;
                     });
@@ -610,6 +633,8 @@ class Messages extends Component
                     'CLIENT' => $contact->client_name ?: 'Klien POLAR',
                     default => '',
                 };
+                $contact->profile_photo_url = StakeholderAvatar::urlForUser($contact->id_user, $contact->role);
+                $contact->profile_url = StakeholderAvatar::profileUrlForUser($contact->id_user, $contact->role);
                 return $contact;
             });
         }
@@ -625,6 +650,8 @@ class Messages extends Component
             'tablesAvailable' => $tablesAvailable,
             'companyData' => $companyData,
             'currentUserName' => $companyData['pic_name'] ?? 'PIC Perusahaan',
+            'currentUserPhotoUrl' => StakeholderAvatar::urlForUser($userId, 'COMPANY'),
+            'currentUserProfileUrl' => StakeholderAvatar::profileUrlForUser($userId, 'COMPANY'),
         ])->layout('layouts.company', [
             'activeMenu' => 'messages',
             'pageTitle' => 'Chat / Pesan',

@@ -7,3 +7,37 @@
 @media(max-width:1050px){.pa-header{padding:0 35px}.pa-footer{padding:12px 35px}.pa-login-shell{grid-template-columns:40% 60%}.pa-info-panel{padding:35px 30px 30px}.pa-info-panel h1{font-size:30px}.pa-form-content{padding:42px 35px 30px}.pa-form{margin-top:54px}.pa-help-strip{padding:13px 25px}}
 @media(max-width:760px){.pa-main{min-height:auto;padding:30px 17px}.pa-login-shell{max-width:540px;grid-template-columns:1fr}.pa-info-panel{padding:25px 24px}.pa-info-panel h1{margin-top:20px;font-size:28px}.pa-info-lead{font-size:13px}.pa-feature-list{grid-template-columns:1fr;gap:8px;margin-top:20px}.pa-feature-card{min-height:0;padding:9px}.pa-feature-card strong{font-size:12px}.pa-feature-card small{font-size:11px}.pa-restricted-note{margin-top:18px}.pa-form-content{padding:27px 24px 28px}.pa-form{margin-top:32px}.pa-form-panel h2{font-size:22px}.pa-help-strip{padding:14px 22px;align-items:flex-start;flex-direction:column;gap:8px}.pa-footer{padding:14px 18px;align-items:flex-start;flex-direction:column;gap:9px}.pa-footer>span:last-child{width:100%;justify-content:space-between}}
 @media(max-width:480px){.pa-header{height:65px;min-height:65px;padding:0 15px}.pa-brand-mark{width:35px;height:35px}.pa-brand-name{font-size:16px}.pa-brand-copy small{font-size:10px}.pa-header-right{gap:9px}.pa-header-login{font-size:13px}.pa-system-status{padding:5px 7px;font-size:9px}.pa-user-icon{width:31px;height:31px}.pa-main{padding:20px 11px}.pa-info-panel{padding:22px 17px}.pa-info-panel h1{font-size:25px}.pa-info-lead{font-size:12px}.pa-form-content{padding:23px 17px}.pa-form-topline{align-items:flex-start;flex-wrap:wrap}.pa-security-badge,.pa-tls-badge{font-size:9px}.pa-form-panel h2{font-size:20px}.pa-form-intro{font-size:12px}.pa-form{margin-top:28px}.pa-label-row label{font-size:12px}.pa-label-row small,.pa-simulation-link{font-size:9px}.pa-input-wrap{height:47px;padding:0 10px}.pa-input-wrap input{height:44px;font-size:12px}.pa-options-row{align-items:flex-start;flex-direction:column;margin:15px 0 20px}.pa-remember{font-size:11px}.pa-options-row>small{font-size:9px}.pa-submit-button{height:48px;font-size:13px}.pa-footer{font-size:9px}.pa-footer>span{align-items:flex-start}.pa-footer>span:last-child{gap:8px}.pa-help-strip{font-size:10px}.pa-extension{font-size:9px}}
+
+/* POLAR brand identity update — logo resmi dari pemilik proyek */
+.brand-mark,
+.company-brand-mark,
+.client-brand-mark,
+.admin-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.pa-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    background-color: #f5f9fc !important;
+    background-image: url("../images/polar-brand-logo.jpeg") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: cover !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.brand-mark svg,
+.company-brand-mark svg,
+.client-brand-mark svg,
+.admin-brand-mark svg,
+.ps-brand-mark svg,
+.pco-brand-mark svg,
+.pa-brand-mark svg,
+.plc-brand-mark svg,
+.pl-brand-mark svg {
+    display: none !important;
+}

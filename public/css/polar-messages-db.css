@@ -70,3 +70,40 @@
 @media(max-width:1000px){.messages-db-shell{grid-template-columns:minmax(280px,38%) minmax(0,62%)}}
 @media(max-width:850px){.messages-db-shell{grid-template-columns:270px minmax(0,1fr)}}
 @media(max-width:620px){.messages-db-shell{height:auto;min-height:calc(100vh - 98px);grid-template-columns:1fr;overflow:visible}.messages-db-shell .conversation-panel{border-right:0;border-bottom:1px solid #e3eaf5;max-height:360px}.messages-db-shell .conversation-list{max-height:220px}.messages-db-shell .chat-panel{min-height:560px}.messages-db-shell .chat-header{height:auto;min-height:70px;flex-wrap:wrap}.chat-security-banner{height:auto;min-height:34px;padding:7px 10px;align-items:flex-start;flex-direction:column;gap:3px}.messages-db-shell .chat-message-row,.messages-db-shell .chat-message-row.mine{max-width:100%}.messages-db-shell .chat-composer{gap:5px;padding:8px}.messages-db-shell .chat-composer>.button{padding:9px 10px}.messages-db-footer small{display:none}}
+
+
+/* Render the actual profile image in inbox, thread, message and contact avatars. */
+.messages-db-shell .conversation-avatar,
+.messages-db-shell .chat-avatar,
+.messages-db-shell .message-mini-avatar,
+.messages-db-shell .message-own-avatar,
+.new-message-modal .new-contact-result-avatar {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+
+.messages-db-shell .conversation-avatar img,
+.messages-db-shell .chat-avatar img,
+.messages-db-shell .message-mini-avatar img,
+.messages-db-shell .message-own-avatar img,
+.new-message-modal .new-contact-result-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.messages-db-shell .conversation-avatar > span[hidden],
+.messages-db-shell .chat-avatar > span[hidden],
+.messages-db-shell .message-mini-avatar > span[hidden],
+.messages-db-shell .message-own-avatar > span[hidden],
+.new-message-modal .new-contact-result-avatar > span[hidden] {
+    display: none !important;
+}
+
+.new-message-modal .new-contact-result-avatar {
+    flex: 0 0 42px;
+}

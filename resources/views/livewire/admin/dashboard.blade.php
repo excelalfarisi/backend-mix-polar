@@ -59,13 +59,21 @@
         </section>
     @endif
 
+    @if ($errorNotice !== '')
+        <section class="admin-dashboard-error-notice" role="alert" aria-live="assertive">
+            <x-polar-icon name="alert-circle" size="20" />
+            <p>{{ $errorNotice }}</p>
+            <button type="button" wire:click="dismissNotice" aria-label="Tutup pesan"><x-polar-icon name="x" size="17" /></button>
+        </section>
+    @endif
+
     <section class="admin-dashboard-priority-card">
         <div class="admin-dashboard-priority-heading">
             <div>
                 <h2><i class="admin-alert-dot"></i> Verifikasi &amp; Tindakan Prioritas Admin</h2>
                 <p>Pengajuan legalitas mitra dan lowongan yang masih memerlukan pemeriksaan serta persetujuan Admin POLAR.</p>
             </div>
-            <a class="admin-dashboard-all-link" href="{{ route('admin.module', ['section' => $priorityTab === 'companies' ? 'mitra-perusahaan' : 'verifikasi-lowongan']) }}" wire:navigate>
+            <a class="admin-dashboard-all-link" href="{{ $priorityTab === 'companies' ? route('admin.module', ['section' => 'mitra-perusahaan']) : route('admin.job-verification') }}" wire:navigate>
                 Lihat Semua Antrean <x-polar-icon name="chevron-right" size="16" />
             </a>
         </div>
@@ -98,7 +106,7 @@
                         </div>
                         <div class="admin-dashboard-queue-actions">
                             <a href="{{ route('admin.module', ['section' => 'mitra-perusahaan']) }}" wire:navigate class="admin-dashboard-button secondary">Detail Legalitas</a>
-                            <button type="button" class="admin-dashboard-button primary" wire:click="approveCompany({{ $company->id_company }})" wire:confirm="Setujui verifikasi mitra ini?">
+                            <button type="button" class="admin-dashboard-button primary" wire:click="approveCompany({{ $company->id_company }})" wire:confirm="Setujui verifikasi mitra ini?" wire:loading.attr="disabled" wire:target="approveCompany">
                                 <x-polar-icon name="check" size="15" /> Setujui
                             </button>
                         </div>

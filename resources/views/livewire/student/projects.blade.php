@@ -122,8 +122,8 @@
                         <b>{{ $project['amount'] }}</b>
                     </div>
                     @if (!empty($project['is_marketplace']))
-                        @if (($project['marketplace_order_status'] ?? '') === 'REQUESTED')
-                            <a href="{{ route('student.job-offers') }}" wire:navigate class="button button-primary button-wide">Tinjau &amp; Terima / Tolak di Penawaran Kerja &amp; Proyek</a>
+                        @if (in_array(($project['marketplace_order_status'] ?? ''), ['REQUESTED', 'NEGOTIATING', 'AGREEMENT_LOCKED'], true))
+                            <a href="{{ route('student.freelance', ['tab' => 'orders']) }}" wire:navigate class="button button-primary button-wide">Buka Negosiasi di Freelance</a>
                         @elseif (($project['marketplace_order_status'] ?? '') === 'WAITING_PAYMENT')
                             <button type="button" class="button button-primary button-wide" wire:click="refreshMarketplacePaymentStatus({{ $project['marketplace_order_id'] }})" wire:loading.attr="disabled" wire:target="refreshMarketplacePaymentStatus({{ $project['marketplace_order_id'] }})">Periksa Status Pembayaran</button>
                         @endif

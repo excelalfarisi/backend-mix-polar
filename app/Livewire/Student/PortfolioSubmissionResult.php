@@ -4,18 +4,17 @@ namespace App\Livewire\Student;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PortfolioSubmissionResult extends Component
 {
-    public array $portfolio = [];
+    // Do not name this property $portfolio: Livewire maps the route parameter
+    // {portfolio} to matching public properties before mount(), causing a type error.
+    public array $portfolioData = [];
     public array $student = [];
     public string $resultType = 'submitted';
-    public int $versionNumber = 1;
-    public ?int $revisionId = null;
     public string $submittedAt = '';
     public bool $coverAvailable = false;
 
@@ -30,33 +29,14 @@ class PortfolioSubmissionResult extends Component
         $record = DB::table('student_portfolios')
             ->where('id_portfolio', $portfolio)
             ->where('id_student', (string) $student->id_student)
+            ->where('publication_status', 'PUBLISHED')
             ->first();
         abort_unless($record, 404);
 
-        if ($type === 'submitted') {
-            abort_unless($record->publication_status === 'PENDING_REVIEW', 404);
-        } else {
-            abort_unless(Schema::hasTable('student_portfolio_revisions'), 404);
-            $revision = DB::table('student_portfolio_revisions')
-                ->where('id_portfolio', $portfolio)
-                ->where('status', 'PENDING_REVIEW')
-                ->orderByDesc('version_number')
-                ->first();
-            abort_unless($revision, 404);
-            $this->versionNumber = (int) $revision->version_number;
-            $this->revisionId = (int) $revision->id_revision;
-            $payload = json_decode((string) $revision->payload, true) ?: [];
-            $this->portfolio = array_merge((array) $record, $payload);
-            $this->portfolio['id_portfolio'] = (int) $record->id_portfolio;
-            $this->submittedAt = (string) $revision->created_at;
-        }
-
-        if ($type === 'submitted') {
-            $this->portfolio = (array) $record;
-            $this->submittedAt = (string) ($record->updated_at ?? $record->created_at);
-        }
-        $this->coverAvailable = ! empty($this->portfolio['thumbnail_path'])
-            && Storage::disk('local')->exists($this->portfolio['thumbnail_path']);
+        $this->portfolioData = (array) $record;
+        $this->submittedAt = (string) ($record->updated_at ?? $record->created_at);
+        $this->coverAvailable = ! empty($record->thumbnail_path)
+            && Storage::disk('local')->exists($record->thumbnail_path);
 
         $user = DB::table('users')->where('id_user', $student->id_user)->first();
         $this->student = [
@@ -71,23 +51,13 @@ class PortfolioSubmissionResult extends Component
         abort_unless($student, 403);
 
         $record = DB::table('student_portfolios')
-            ->where('id_portfolio', (int) ($this->portfolio['id_portfolio'] ?? 0))
+            ->where('id_portfolio', (int) ($this->portfolioData['id_portfolio'] ?? 0))
             ->where('id_student', (string) $student->id_student)
+            ->where('publication_status', 'PUBLISHED')
             ->first();
         abort_unless($record, 404);
 
         $path = $record->report_path;
-        if ($this->resultType === 'updated' && $this->revisionId && Schema::hasTable('student_portfolio_revisions')) {
-            $revision = DB::table('student_portfolio_revisions')
-                ->where('id_revision', $this->revisionId)
-                ->where('id_portfolio', $record->id_portfolio)
-                ->where('status', 'PENDING_REVIEW')
-                ->first();
-            abort_unless($revision, 404);
-            $payload = json_decode((string) $revision->payload, true) ?: [];
-            $path = $payload['report_path'] ?? $path;
-        }
-
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->download($path);
@@ -114,6 +84,6 @@ class PortfolioSubmissionResult extends Component
     public function render()
     {
         return view('livewire.student.portfolio-submission-result')
-            ->layout('layouts.student', ['activeMenu' => 'account', 'pageTitle' => $this->resultType === 'updated' ? 'Pembaruan Portofolio' : 'Publikasi Portofolio']);
+            ->layout('layouts.student', ['activeMenu' => 'account', 'pageTitle' => $this->resultType === 'updated' ? 'Pembaruan Portofolio' : 'Portofolio Terbit']);
     }
 }

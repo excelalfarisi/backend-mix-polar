@@ -16,3 +16,37 @@
 @media(max-width:1100px){.pco-main{grid-template-columns:minmax(0,1fr) minmax(420px,480px);gap:40px}.pco-copy h1{font-size:40px}.pco-card{padding-left:32px;padding-right:32px}.pco-card-note-bordered{margin-left:-32px;margin-right:-32px}.pco-register-main,.pco-register-otp-main,.pco-reset-main{grid-template-columns:minmax(0,1fr) minmax(500px,600px);gap:35px}.pco-register-card{padding-left:28px;padding-right:28px}}
 @media(max-width:850px){.pco-header{height:76px;min-height:76px;padding:0 24px}.pco-topline{width:calc(100% - 44px);min-height:62px}.pco-main,.pco-register-main,.pco-forgot-main,.pco-otp-main,.pco-register-otp-main,.pco-reset-main{width:min(640px,calc(100% - 40px));grid-template-columns:1fr;gap:28px;padding:35px 0 46px}.pco-copy h1{max-width:none;font-size:39px}.pco-copy>p{max-width:none;font-size:16px}.pco-card{width:100%;padding:32px}.pco-card-note-bordered{margin-left:-32px;margin-right:-32px}.pco-register-card{padding:30px}.pco-register-main .pco-copy{order:0}.pco-register-otp-main .pco-copy{order:0}.pco-otp-main .pco-copy{order:0}.pco-footer{padding:20px 24px}.pco-security-box{margin-top:24px}}
 @media(max-width:560px){.pco-header{height:66px;min-height:66px;padding:0 16px}.pco-brand-mark{width:38px;height:38px}.pco-brand strong{font-size:18px}.pco-brand small{font-size:10px}.pco-help{font-size:12px}.pco-topline{width:calc(100% - 30px);min-height:auto;padding:15px 0;align-items:flex-start;flex-direction:column;gap:11px}.pco-topline>a{font-size:12px}.pco-topline>span{font-size:10px;white-space:normal}.pco-main,.pco-register-main,.pco-forgot-main,.pco-otp-main,.pco-register-otp-main,.pco-reset-main{width:calc(100% - 28px);gap:22px;padding:24px 0 32px}.pco-copy h1,.pco-forgot-main .pco-copy h1,.pco-reset-main .pco-copy h1,.pco-otp-main .pco-copy h1{margin:17px 0 12px;font-size:32px;letter-spacing:-1.05px}.pco-copy>p,.pco-forgot-main .pco-copy>p,.pco-otp-main .pco-copy>p{font-size:14px;line-height:1.55}.pco-pill{font-size:10px;padding:6px 10px}.pco-security-line{font-size:10px;line-height:1.4}.pco-security-box{gap:7px;margin-top:22px;padding:10px;font-size:11px;flex-wrap:wrap}.pco-card{padding:25px 18px 23px;border-radius:15px}.pco-card h2{font-size:22px}.pco-card-intro{font-size:13px}.pco-form{margin-top:20px}.pco-form>label,.pco-register-form>label,.pco-two-fields label{font-size:12px;margin-top:13px}.pco-input{min-height:47px;padding:0 11px;border-radius:10px;gap:9px}.pco-input input,.pco-input select{font-size:13px}.pco-input>span{font-size:17px}.pco-field-note{font-size:10px}.pco-form-options{margin:15px 0 19px}.pco-form-options>a,.pco-check{font-size:11px!important}.pco-primary{min-height:49px;border-radius:10px;font-size:13px}.pco-register-button{min-height:47px;margin-top:13px;font-size:11px}.pco-card-note{font-size:10px}.pco-card-note-bordered{margin-left:-18px;margin-right:-18px;margin-top:17px;padding-top:14px}.pco-form-footnote{font-size:12px;margin-top:18px}.pco-footer{min-height:auto;padding:16px;align-items:flex-start;flex-direction:column;gap:12px}.pco-footer strong{font-size:14px}.pco-footer>div>span{font-size:10px}.pco-footer nav{justify-content:flex-start;gap:12px 15px}.pco-footer nav a{font-size:10px}.pco-register-card{padding:22px 17px}.pco-register-card h2{font-size:20px}.pco-register-card .pco-card-intro{font-size:12px}.pco-two-fields{grid-template-columns:1fr;gap:0}.pco-register-form .pco-input{min-height:45px}.pco-benefits{gap:10px;margin:18px 0;padding-top:17px}.pco-benefits li{font-size:13px}.pco-benefits li span{font-size:12px}.pco-info-box{padding:12px;font-size:11px}.pco-consent{font-size:10px!important}.pco-forgot-card{padding:24px 18px}.pco-forgot-card h2{font-size:21px}.pco-forgot-card .pco-card-intro{font-size:12px}.pco-forgot-card .pco-form{margin-top:20px}.pco-otp-card,.pco-register-otp-card{padding:25px 17px}.pco-otp-card h2,.pco-register-otp-card h2{font-size:21px}.pco-otp-label{font-size:12px}.pco-otp-digits{gap:6px}.pco-otp-digits input{height:52px;border-radius:8px;font-size:19px}.pco-resend-row{font-size:10px;padding:10px;gap:5px}.pco-text-button{font-size:10px}.pco-otp-bottom{gap:9px;margin-top:22px}.pco-otp-bottom a{font-size:11px}.pco-email-confirm-card{gap:9px;padding:12px}.pco-email-confirm-card>span{width:35px;height:35px;font-size:18px}.pco-email-confirm-card strong{font-size:12px}.pco-email-confirm-card>b{font-size:9px;padding:5px}.pco-email-hint{font-size:10px;padding:11px}.pco-security-banner{gap:8px;padding:9px}.pco-security-banner>span{width:34px;height:34px;font-size:16px}.pco-security-banner strong{font-size:11px}.pco-security-banner p{font-size:10px}.pco-otp-rules{font-size:10px}.pco-register-success-card{text-align:center}.pco-success-check{width:56px;height:56px;font-size:28px}.pco-register-success-card .pco-card-intro{font-size:12px}.pco-pending-panel{padding:12px}.pco-pending-panel strong{font-size:12px}.pco-review-copy{font-size:11px}.pco-reset-card{padding:24px 18px}.pco-reset-card h2{font-size:21px}.pco-password-criteria{gap:8px;margin:13px 0 20px;padding:12px;font-size:10px}.pco-password-criteria strong{font-size:11px}.pco-verified-summary{gap:8px;padding:12px}.pco-verified-summary>span{width:34px;height:34px;font-size:17px}.pco-verified-summary strong{font-size:10px}.pco-verified-summary>b{font-size:9px;padding:5px}.pco-modal-backdrop{padding:12px}.pco-success-modal{padding:28px 18px 22px;border-radius:18px}.pco-success-icon{width:56px;height:56px;font-size:29px}.pco-success-modal h2{font-size:21px}.pco-success-modal>p{font-size:12px}.pco-success-detail{padding:11px}.pco-success-detail strong{font-size:11px}.pco-success-detail>b{font-size:9px}.pco-modal-note{font-size:9px}}
+
+/* POLAR brand identity update — logo resmi dari pemilik proyek */
+.brand-mark,
+.company-brand-mark,
+.client-brand-mark,
+.admin-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.pa-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    background-color: #f5f9fc !important;
+    background-image: url("../images/polar-brand-logo.jpeg") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: cover !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.brand-mark svg,
+.company-brand-mark svg,
+.client-brand-mark svg,
+.admin-brand-mark svg,
+.ps-brand-mark svg,
+.pco-brand-mark svg,
+.pa-brand-mark svg,
+.plc-brand-mark svg,
+.pl-brand-mark svg {
+    display: none !important;
+}

@@ -25,6 +25,7 @@ Route::prefix('perusahaan')->name('company.')->middleware('polar.role.access')->
     // Recruitment workflow: management -> applicant queue -> applicant document review.
     Route::get('/lowongan', JobManagement::class)->name('jobs.management');
     Route::get('/lowongan/tambah', CreateJob::class)->name('jobs.create');
+    Route::get('/lowongan/{job}/perbaiki', CreateJob::class)->whereNumber('job')->name('jobs.edit');
     Route::get('/lowongan/{job}/publikasi-sukses', JobPublished::class)->whereNumber('job')->name('jobs.success');
     Route::get('/lowongan/{job}/pelamar', ApplicantReview::class)->whereNumber('job')->name('applicants.index');
     Route::get('/lowongan/{job}/pelamar/{application}', ApplicantReview::class)

@@ -1,4 +1,15 @@
+@php
+    // Defensive fallback so the detail view remains safe if an older Livewire
+    // component version is still deployed. The component also supplies this value.
+    $companyLogoUrl = $companyLogoUrl ?? \App\Support\CompanyLogoUrl::make(
+        $company->logo ?? null,
+        (int) ($company->id_company ?? 0),
+        $company->updated_at ?? null,
+    );
+@endphp
+
 <div class="polar-job-detail" wire:key="job-detail-{{ $job->id_job }}">
+    <style>.company-profile-logo-link{display:inline-flex;flex:none;color:inherit;text-decoration:none;cursor:pointer}</style>
     <div class="job-detail-heading">
         <div class="job-detail-breadcrumbs">
             <a href="{{ route('student.jobs') }}" wire:navigate>← Kembali ke Daftar Lowongan</a>
@@ -43,88 +54,137 @@
     <div class="job-detail-columns">
         <main class="job-detail-main-column">
             @if ($activeTab === 'company')
+                @php
+                    $companyCoverPath = $company->cover_image ?? null;
+                    $companyCoverUrl = filled($companyCoverPath)
+                        ? (str_starts_with((string) $companyCoverPath, 'http')
+                            ? $companyCoverPath
+                            : '/storage/'.ltrim((string) $companyCoverPath, '/'))
+                        : null;
+                    $companyVerificationLabel = ($verification?->verification_status ?? null) === 'APPROVED'
+                        ? 'MITRA TERVERIFIKASI'
+                        : ($verification?->verification_status ?? 'BELUM DIVERIFIKASI');
+                    $companyPic = $company->user;
+                @endphp
+
                 <section class="job-detail-card company-hero-card">
+                    @if ($companyCoverUrl)
+                        <div aria-label="Sampul {{ $company->company_name }}" style="height:120px;margin:-23px -25px 18px;border-radius:12px 12px 0 0;background:#eaf1f8 center/cover no-repeat url('{{ $companyCoverUrl }}')"></div>
+                    @endif
                     <div class="job-detail-chip-row">
-                        <span class="job-soft-chip"><x-polar-icon name="shield" size="12" /> Mitra terverifikasi</span>
-                        @if (str_contains(strtoupper((string) $profile?->ownership_type), 'BUMN'))
-                            <span class="job-soft-chip">BUMN Terverifikasi</span>
-                        @endif
+                        <span class="job-soft-chip"><x-polar-icon name="building" size="12" /> {{ $companyVerificationLabel }}</span>
                     </div>
                     <div class="company-hero-heading">
-                        <span class="job-company-symbol"><x-polar-icon name="building" size="25" /></span>
+                        @if(!empty($company->id_user))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $company->id_user]) }}" class="company-profile-logo-link" aria-label="Lihat profil {{ $company->company_name }}">@endif
+                        <span class="job-company-symbol company-logo-symbol {{ $companyLogoUrl ? 'has-company-logo' : '' }}">
+                            @if ($companyLogoUrl)
+                                <img src="{{ $companyLogoUrl }}" alt="Logo {{ $company->company_name }}" loading="lazy" decoding="async" onerror="this.remove();this.parentElement.classList.add('logo-missing')">
+                            @endif
+                            <span class="company-logo-fallback"><x-polar-icon name="building" size="25" /></span>
+                        </span>@if(!empty($company->id_user))</a>@endif
                         <div>
-                            <h1>{{ $company->company_name }}</h1>
-                            <p>{{ $company->address ?: 'Lokasi perusahaan belum dicantumkan' }}</p>
-                            <p class="company-sector-line">{{ $profile?->industry_sector ?: 'Sektor industri belum dilengkapi' }}</p>
+                            <h1>@if(!empty($company->id_user))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $company->id_user]) }}" style="color:inherit;text-decoration:none">{{ $company->company_name }}</a>@else{{ $company->company_name }}@endif</h1>
+                            <p>Mitra Industri • POLAR Polinela</p>
+                            @if (filled($profile?->operational_area) || filled($company->address))
+                                <p>⌖ {{ $profile?->operational_area ?: $company->address }}</p>
+                            @endif
                         </div>
                     </div>
-                    <div class="company-quick-info">
-                        <div><x-polar-icon name="folder" size="17" /><span><small>Website resmi</small><strong>{{ $company->website ?: 'Belum dicantumkan' }}</strong></span></div>
-                        <div><x-polar-icon name="pin" size="17" /><span><small>Lokasi kantor</small><strong>{{ $company->address ?: 'Belum dicantumkan' }}</strong></span></div>
+                    <div class="company-contact-strip">
+                        <small>ID Rekanan Polinela</small>
+                        <strong>MITRA-{{ str_pad((string) $company->id_company, 4, '0', STR_PAD_LEFT) }}</strong>
                     </div>
                 </section>
 
                 <section class="job-detail-card company-section-card">
-                    <div class="job-section-title"><x-polar-icon name="building" size="18" /><h2>Seksi 1: Informasi Perusahaan</h2><span class="job-section-tag">COMPANY OVERVIEW</span></div>
-                    <p class="company-description">{{ $company->description ?: 'Deskripsi perusahaan belum dilengkapi.' }}</p>
-                    <div class="company-vision-mission">
-                        <article><h3>Visi Perusahaan</h3><p>{{ $profile?->vision ?: 'Informasi visi belum dicantumkan oleh perusahaan.' }}</p></article>
-                        <article><h3>Misi Kolaborasi Vokasi</h3><p>{{ $profile?->mission ?: 'Informasi misi belum dicantumkan oleh perusahaan.' }}</p></article>
-                    </div>
-                    <h3 class="company-subheading">Budaya Kerja &amp; Nilai Perusahaan</h3>
-                    <div class="company-value-grid">
-                        @forelse (($profile?->work_culture ?? []) as $value)
-                            <article><strong>{{ $value['title'] ?? 'Nilai perusahaan' }}</strong><p>{{ $value['description'] ?? '' }}</p></article>
-                        @empty
-                            <p class="job-muted">Budaya kerja belum dicantumkan.</p>
-                        @endforelse
-                    </div>
-                    <h3 class="company-subheading">Fokus Pilar Kolaborasi</h3>
-                    <div class="company-pillar-list">
-                        @forelse (($profile?->collaboration_focus ?? []) as $focus)
-                            <span><x-polar-icon name="check" size="13" /> {{ $focus }}</span>
-                        @empty
-                            <span>Informasi kolaborasi belum dicantumkan.</span>
-                        @endforelse
-                    </div>
-                </section>
-
-                <section class="job-detail-card company-section-card">
-                    <div class="job-section-title"><x-polar-icon name="clipboard" size="18" /><h2>Seksi 2: Data &amp; Metrik Perusahaan</h2><span class="job-section-tag">CORPORATE DATA</span></div>
+                    <div class="job-section-title"><x-polar-icon name="building" size="18" /><h2>Data Perusahaan</h2></div>
                     <div class="company-metric-grid">
-                        <article><small>Industri / Sektor Utama</small><strong>{{ $profile?->industry_sector ?: 'Belum dicantumkan' }}</strong></article>
-                        <article><small>Status Kepemilikan</small><strong>{{ $profile?->ownership_type ?: 'Belum dicantumkan' }}</strong></article>
-                        <article><small>Tahun Berdiri &amp; Transformasi</small><strong>{{ $profile?->founded_period ?: 'Belum dicantumkan' }}</strong></article>
-                        <article><small>Skala Karyawan</small><strong>{{ $profile?->employee_scale ?: 'Belum dicantumkan' }}</strong></article>
-                        <article><small>Kantor Wilayah Operasional</small><strong>{{ $profile?->operational_area ?: ($company->address ?: 'Belum dicantumkan') }}</strong></article>
-                        <article><small>Program Kemitraan Kampus</small><strong>Kolaborasi POLAR – informasi program dari perusahaan</strong></article>
+                        <article><small>Nama Resmi Entitas Bisnis</small><strong>{{ $company->company_name }}</strong></article>
+                        @if (filled($profile?->operational_area))
+                            <article><small>Divisi / Wilayah Operasional</small><strong>{{ $profile->operational_area }}</strong></article>
+                        @endif
+                        @if (filled($profile?->industry_sector))
+                            <article><small>Sektor / Bidang Industri</small><strong>{{ $profile->industry_sector }}</strong></article>
+                        @endif
+                        @if (filled($company->description))
+                            <article style="grid-column:1/-1"><small>Deskripsi &amp; Visi Industri Mitra</small><strong style="font-weight:500;line-height:1.7">{{ $company->description }}</strong></article>
+                        @endif
+                        @if (filled($company->address))
+                            <article><small>Alamat Kantor Operasional Wilayah</small><strong>{{ $company->address }}</strong></article>
+                        @endif
+                        @if (filled($company->website))
+                            <article><small>Website Resmi Perusahaan</small><strong>{{ $company->website }}</strong></article>
+                        @endif
+                        @if (filled($profile?->official_hr_email))
+                            <article><small>Email Rekrutmen Kampus Polinela</small><strong>{{ $profile->official_hr_email }}</strong></article>
+                        @endif
+                        @if (filled($company->phone))
+                            <article><small>Nomor Telepon Sekretariat Kantor Witel</small><strong>{{ $company->phone }}</strong></article>
+                        @endif
                     </div>
-                    <div class="company-contact-strip"><small>Kontak resmi HRD / Rekrutmen</small><strong>{{ $profile?->official_hr_email ?: 'Email HRD belum dicantumkan' }}</strong><span>{{ $profile?->official_hr_phone ?: 'Nomor kontak belum dicantumkan' }}</span></div>
+
+                    <h3 class="company-subheading">PIC Rekrutmen / Pengelola Akun</h3>
+                    <div class="company-metric-grid">
+                        @if (filled($companyPic?->full_name))
+                            <article><small>Nama PIC</small><strong>{{ $companyPic->full_name }}</strong></article>
+                        @endif
+                        @if (filled($companyPic?->email))
+                            <article><small>Email PIC</small><strong>{{ $companyPic->email }}</strong></article>
+                        @endif
+                        @if (filled($companyPic?->phone))
+                            <article><small>Telepon PIC</small><strong>{{ $companyPic->phone }}</strong></article>
+                        @endif
+                        @if (filled($profile?->official_hr_phone))
+                            <article><small>Telepon Rekrutmen</small><strong>{{ $profile->official_hr_phone }}</strong></article>
+                        @endif
+                    </div>
                 </section>
 
                 <section class="job-detail-card company-section-card">
-                    <div class="job-section-title"><x-polar-icon name="shield" size="18" /><h2>Seksi 3: Legalitas &amp; Kemitraan Kampus</h2><span class="company-verified-label">VERIFIED PARTNER</span></div>
-                    <div class="company-legal-summary"><x-polar-icon name="shield" size="23"/><div><strong>Status verifikasi akun perusahaan: {{ $verification?->verification_status ?: 'Belum tersedia' }}</strong><p>Informasi verifikasi mengikuti data perusahaan yang tersimpan pada POLAR. Dokumen dengan label DEMO merupakan data simulasi lokal.</p></div></div>
+                    <div class="job-section-title"><x-polar-icon name="shield" size="18" /><h2>Legalitas</h2></div>
+                    <div class="company-legal-summary">
+                        <x-polar-icon name="shield" size="23" />
+                        <div><strong>Dokumen legalitas tersedia</strong><p>Dokumen yang berhasil diunggah langsung dapat dilihat oleh pengguna POLAR dari semua role.</p></div>
+                    </div>
                     <div class="company-legal-list">
                         @forelse ($legalDocuments as $document)
-                            <article><span><x-polar-icon name="clipboard" size="16" /></span><div><strong>{{ $document->document_type }}</strong><small>{{ $document->document_number ?: 'Nomor dokumen belum dicantumkan' }}</small></div><b class="{{ $document->verification_status === 'DEMO' ? 'demo-doc-status' : 'verified-doc-status' }}">{{ $document->verification_status === 'DEMO' ? 'Data Demo' : $document->verification_status }}</b></article>
+                            <article>
+                                <span><x-polar-icon name="clipboard" size="16" /></span>
+                                <div>
+                                    <strong>{{ $document->document_type }}</strong>
+                                    <small>{{ $document->document_number ?: 'Nomor dokumen belum diisi' }}</small>
+                                    @if ($document->valid_until)
+                                        <small>Berlaku sampai {{ \Illuminate\Support\Carbon::parse($document->valid_until)->translatedFormat('d M Y') }}</small>
+                                    @endif
+                                </div>
+                                <b class="verified-doc-status">TERSEDIA</b>
+                                @if (!empty($document->id_company_document) && !empty($company->id_company))
+                                    <a href="{{ route('company.legal-documents.show', ['company' => $company->id_company, 'document' => $document->id_company_document]) }}" target="_blank" rel="noopener noreferrer">Lihat PDF ↗</a>
+                                @endif
+                            </article>
                         @empty
-                            <p class="job-muted">Dokumen legalitas belum tersedia.</p>
+                            <p class="job-muted">Dokumen legal perusahaan belum tercatat.</p>
                         @endforelse
                     </div>
                 </section>
             @else
                 <section class="job-detail-card job-overview-card">
                     <div class="job-overview-heading">
-                        <span class="job-company-symbol job-company-symbol-large">
-                            @if (str_contains(strtolower($job->title), 'design')) <x-polar-icon name="palette" size="25" />
-                            @elseif (str_contains(strtolower($job->title), 'administrasi')) <x-polar-icon name="building" size="25" />
-                            @elseif (str_contains(strtolower($job->title), 'qa')) <x-polar-icon name="clipboard" size="25" />
-                            @else <x-polar-icon name="code" size="25" /> @endif
-                        </span>
+                        @if(!empty($company->id_user))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $company->id_user]) }}" class="company-profile-logo-link" aria-label="Lihat profil {{ $company->company_name }}">@endif
+                        <span class="job-company-symbol job-company-symbol-large company-logo-symbol {{ $companyLogoUrl ? 'has-company-logo' : '' }}">
+                            @if ($companyLogoUrl)
+                                <img src="{{ $companyLogoUrl }}" alt="Logo {{ $company->company_name }}" loading="lazy" decoding="async" onerror="this.remove();this.parentElement.classList.add('logo-missing')">
+                            @endif
+                            <span class="company-logo-fallback">
+                                @if (str_contains(strtolower($job->title), 'design')) <x-polar-icon name="palette" size="25" />
+                                @elseif (str_contains(strtolower($job->title), 'administrasi')) <x-polar-icon name="building" size="25" />
+                                @elseif (str_contains(strtolower($job->title), 'qa')) <x-polar-icon name="clipboard" size="25" />
+                                @else <x-polar-icon name="code" size="25" /> @endif
+                            </span>
+                        </span>@if(!empty($company->id_user))</a>@endif
                         <div class="job-overview-title-wrap">
                             <h1>{{ $job->title }}</h1>
-                            <p><strong>{{ $company->company_name }}</strong><span>•</span>{{ $company->address ?: $job->location }}</p>
+                            <p><strong>@if(!empty($company->id_user))<a href="{{ route('stakeholder.public-profile', ['role' => 'company', 'user' => $company->id_user]) }}" style="color:inherit;text-decoration:none">{{ $company->company_name }}</a>@else{{ $company->company_name }}@endif</strong><span>•</span>{{ $company->address ?: $job->location }}</p>
                             @if (str_contains(strtoupper((string) $profile?->ownership_type), 'BUMN'))
                                 <span class="job-company-type">BUMN</span>
                             @endif
@@ -191,12 +251,7 @@
             </section>
 
             @if ($activeTab === 'company')
-                <section class="job-detail-card company-interest-card">
-                    <h2><x-polar-icon name="user" size="18"/> Tertarik Bekerja di {{ $company->company_name }}?</h2>
-                    <p>Posisi {{ $job->title }} dapat dilihat kembali pada detail pekerjaan. Pastikan kamu memenuhi persyaratan sebelum mengirim lamaran.</p>
-                    <button type="button" class="job-primary-button" wire:click="setTab('details')"><x-polar-icon name="send" size="15"/> Buka Formulir Lamar Cepat</button>
-                    <a href="{{ route('student.messages') }}" wire:navigate class="job-secondary-button">Hubungi Customer Service</a>
-                </section>
+                {{-- Tentang Perusahaan hanya menampilkan data yang ada pada Profil Perusahaan. --}}
             @elseif ($application || $activeTab === 'status')
                 <section class="job-detail-card application-success-card">
                     <div class="success-mark"><x-polar-icon name="check" size="26"/></div>
@@ -249,7 +304,7 @@
                             @foreach (['CV' => 'CV', 'TRANSCRIPT' => 'Transkrip'] as $documentType => $label)
                                 @php
                                     $document = $documents->firstWhere('document_type', $documentType);
-                                    $isUploadedCv = $documentType === 'CV' && filled($student->cv_url ?? null);
+                                    $isUploadedCv = $documentType === 'CV' && (filled($student->cv_url ?? null) || ($document && filled($document->file_url) && in_array($document->verification_status, ['PENDING', 'VERIFIED', 'APPROVED', 'DEMO'], true)));
                                     $isVerifiedDocument = $document && in_array($document->verification_status, ['VERIFIED', 'APPROVED', 'DEMO'], true);
                                     $documentReady = $isUploadedCv || $isVerifiedDocument;
                                     $displayDocumentName = $document?->file_name ?: ($isUploadedCv ? basename($student->cv_url) : $label.' belum ditambahkan');
@@ -267,10 +322,10 @@
                         @php
                             $storedCvDocument = $documents->firstWhere('document_type', 'CV');
                             $cvReadyForApplication = filled($student->cv_url ?? null)
-                                || ($storedCvDocument && in_array($storedCvDocument->verification_status, ['VERIFIED', 'APPROVED', 'DEMO'], true));
+                                || ($storedCvDocument && filled($storedCvDocument->file_url) && in_array($storedCvDocument->verification_status, ['PENDING', 'VERIFIED', 'APPROVED', 'DEMO'], true));
                         @endphp
                         @unless ($cvReadyForApplication)
-                            <a href="{{ route('student.account') }}" wire:navigate class="job-secondary-button" style="display:inline-flex;margin:0 0 14px">+ Tambah CV melalui Menu &amp; Akun</a>
+                            <a href="{{ route('student.account', ['tab' => 'profile']) }}" wire:navigate class="job-secondary-button" style="display:inline-flex;margin:0 0 14px">+ Tambah CV melalui Menu &amp; Akun</a>
                         @endunless
                         <form wire:submit.prevent="submitApplication" class="quick-application-form">
                             <label for="portfolioUrl">Link Portofolio / Repositori GitHub <small>(opsional)</small></label>

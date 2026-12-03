@@ -19,6 +19,30 @@ class Transactions extends Component
     public string $search = '';
     public string $statusFilter = 'all';
 
+    public function openLegacyOrderChat(int $orderId): void
+    {
+        $client = $this->clientContext();
+        abort_unless($client, 403);
+
+        $conversationId = app(\App\Services\MarketplaceOrderChatService::class)
+            ->ensureLegacyOrderConversation($orderId, (int) $client['user_id']);
+
+        session()->put('polar.client.selected_conversation', $conversationId);
+        $this->redirectRoute('client.messages', navigate: true);
+    }
+
+    public function openMarketplaceOrderChat(int $marketplaceOrderId): void
+    {
+        $client = $this->clientContext();
+        abort_unless($client, 403);
+
+        $conversationId = app(\App\Services\MarketplaceOrderChatService::class)
+            ->ensureConversation($marketplaceOrderId, (int) $client['user_id']);
+
+        session()->put('polar.client.selected_conversation', $conversationId);
+        $this->redirectRoute('client.messages', navigate: true);
+    }
+
     public function setTab(string $tab): void
     {
         if (in_array($tab, ['history', 'waiting', 'accounts'], true)) $this->activeTab = $tab;
@@ -94,7 +118,9 @@ class Transactions extends Component
                                 'id_user' => (int) $studentUserId,
                                 'title' => 'Pembayaran pesanan terverifikasi',
                                 'message' => 'Pembayaran untuk pesanan klien telah terverifikasi. Pesanan dapat mulai dikerjakan.',
-                                'type' => 'PAYMENT_PAID', 'is_read' => 0, 'created_at' => now(), 'updated_at' => now(),
+                                'type' => 'PAYMENT_PAID',
+                                'action_url' => route('student.project-detail', ['order' => (int) $lockedOrder->id_order], false),
+                                'is_read' => 0, 'created_at' => now(), 'updated_at' => now(),
                             ];
                             $insert = [];
                             foreach ($values as $column => $value) if (Schema::hasColumn('notifications', $column)) $insert[$column] = $value;
@@ -201,11 +227,14 @@ class Transactions extends Component
                         if ($wasPromoted) {
                             $sellerUserId = DB::table('students')->where('id_student', $lockedOrder->seller_student_id)->value('id_user');
                             if ($sellerUserId && Schema::hasTable('notifications')) {
+                                $marketplaceOrderId = (int) $lockedOrder->id_marketplace_order;
                                 $values = [
                                     'id_user' => (int) $sellerUserId,
                                     'title' => 'Pembayaran freelance terverifikasi',
                                     'message' => 'Pemesan telah menyelesaikan pembayaran untuk jasa '.$lockedOrder->service_title.'. Kamu dapat mulai mengerjakan pesanan.',
-                                    'type' => 'FREELANCE_MARKETPLACE_PAID', 'is_read' => 0, 'created_at' => now(), 'updated_at' => now(),
+                                    'type' => 'FREELANCE_MARKETPLACE_PAID',
+                                    'action_url' => route('student.freelance', ['tab' => 'orders', 'order' => $marketplaceOrderId], false).'#freelance-order-'.$marketplaceOrderId,
+                                    'is_read' => 0, 'created_at' => now(), 'updated_at' => now(),
                                 ];
                                 $insert = [];
                                 foreach ($values as $column => $value) if (Schema::hasColumn('notifications', $column)) $insert[$column] = $value;

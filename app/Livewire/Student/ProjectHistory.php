@@ -103,9 +103,16 @@ class ProjectHistory extends Component
                 ->selectRaw('mo.order_code AS project_code')
                 ->selectRaw("'MARKETPLACE' AS project_channel")
                 ->selectRaw('mo.service_title AS project_title')
-                ->selectRaw('NULL AS rating')
-                ->selectRaw('NULL AS review')
                 ->selectSub($latestMarketplacePayment, 'payment_status');
+
+            if (Schema::hasTable('student_freelance_marketplace_reviews')) {
+                $marketplaceQuery->leftJoin('student_freelance_marketplace_reviews as marketplace_review', function ($join): void {
+                    $join->on('marketplace_review.marketplace_order_id', '=', 'mo.id_marketplace_order')
+                        ->where('marketplace_review.is_visible', 1);
+                })->addSelect('marketplace_review.rating as rating', 'marketplace_review.comment as review');
+            } else {
+                $marketplaceQuery->selectRaw('NULL AS rating')->selectRaw('NULL AS review');
+            }
 
             if ($term !== '') {
                 $marketplaceQuery->where(function ($where) use ($term) {

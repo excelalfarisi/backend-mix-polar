@@ -196,12 +196,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .pa-role-card-action i { width: 27px; height: 27px; display: grid; place-items: center; margin-left: auto; border-radius: 50%; background: #fff; color: #103852; font-style: normal; font-size: 20px; }
 .pa-role-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(10, 40, 66, .08); transition: .18s ease; }
 .pa-role-card-action:hover { background: #e9f3ff; }
-.pa-role-help { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 39px 0 58px; color: #505963; font-size: 15px; }
-.pa-role-help a { color: #0a2e48; font-weight: 760; text-decoration: underline; text-underline-offset: 3px; }
-.pa-campus-banner { width: min(940px, 100%); min-height: 68px; margin: 0 auto; padding: 13px 30px; display: flex; align-items: center; justify-content: center; gap: 13px; border-radius: 14px; background: #e9f4ff; color: #56616b; }
-.pa-campus-seal { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #fff; color: #123d5b; font-size: 19px; }
-.pa-campus-banner p { margin: 0; font-size: 12px; line-height: 1.5; }
-.pa-campus-banner strong { color: #102f47; }
 
 /* Registration */
 .pa-register-main { grid-template-columns: minmax(0, 1fr) minmax(500px, 588px); padding-top: 40px; padding-bottom: 42px; gap: clamp(45px, 5vw, 68px); }
@@ -325,8 +319,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
     .pa-role-card { min-height: 0; }
     .pa-role-card-body > p { min-height: 0; }
     .pa-role-intro { margin-bottom: 30px; }
-    .pa-role-help { margin: 30px 0; flex-wrap: wrap; text-align: center; }
-    .pa-campus-banner { align-items: flex-start; justify-content: flex-start; }
     .pa-backbar { width: calc(100% - 36px); margin-top: 17px; }
 }
 @media (max-width: 560px) {
@@ -396,10 +388,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
     .pa-role-card-body > p { font-size: 13px; }
     .pa-role-tags span { font-size: 9px; }
     .pa-role-card-action { min-height: 57px; padding: 0 21px; font-size: 12px; }
-    .pa-role-help { display: block; font-size: 12px; line-height: 1.7; }
-    .pa-role-help a { display: block; }
-    .pa-campus-banner { padding: 13px; }
-    .pa-campus-banner p { font-size: 10px; }
     .pa-backbar { width: calc(100% - 28px); min-height: auto; align-items: flex-start; flex-direction: column; gap: 9px; }
     .pa-backbar a { font-size: 11px; }
     .pa-backbar span { font-size: 9px; white-space: normal; }

@@ -105,15 +105,6 @@
                 <div class="pir-current-status"><small>STATUS SAAT INI</small><span class="pir-status {{ $selectedBucket }}">{{ $selectedBucket === 'resolved' ? 'Selesai' : ($selectedBucket === 'progress' ? 'Dalam Proses' : 'Belum Ditangani') }}</span></div>
                 <div class="pir-priority-control"><label for="pir-priority">Prioritas laporan</label><select id="pir-priority" wire:model="priorityDraft"><option value="HIGH">Tinggi</option><option value="NORMAL">Normal</option><option value="LOW">Rendah</option></select><button type="button" class="pir-outline-button full" wire:click="updatePriority"><x-polar-icon name="check" size="15" /> Simpan Prioritas</button></div>
                 <div class="pir-action-divider"></div>
-                @if (!empty($selectedReport['user_id']))
-                    <button type="button" class="pir-chat-reporter-button" wire:click="openReporterChat" wire:loading.attr="disabled" wire:target="openReporterChat">
-                        <x-polar-icon name="message-square" size="16" />
-                        <span><strong>Chat Pelapor</strong><small>Buka percakapan langsung dengan {{ $selectedReport['reporter'] ?? 'pelapor' }}</small></span>
-                        <x-polar-icon name="arrow" size="15" />
-                    </button>
-                @else
-                    <div class="pir-chat-reporter-disabled"><x-polar-icon name="message-square" size="16" /> Akun pelapor belum terhubung ke chat.</div>
-                @endif
                 @if ($selectedBucket === 'open')
                     <button type="button" class="pir-primary-button full" wire:click="markInProgress" wire:loading.attr="disabled" wire:target="markInProgress"><x-polar-icon name="clock" size="16" /> Mulai Tangani Laporan</button>
                 @elseif ($selectedBucket === 'progress')

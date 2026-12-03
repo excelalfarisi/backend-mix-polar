@@ -18,3 +18,42 @@
 .new-contact-result-copy small{font-size:9px;color:#52677f}
 .new-contact-result-copy em{font-size:9px;color:#8995a5;font-style:normal;overflow-wrap:anywhere}
 .new-contact-empty{padding:20px 12px;text-align:center;border:1px dashed #d5dfed;border-radius:9px;color:#78869a;font-size:10px;background:#f9fbff}
+
+/* Company PIC profile photo avatar */
+.company-person-avatar{overflow:hidden;position:relative}.company-person-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.company-person-avatar>span[hidden]{display:none!important}.company-user-button{overflow:hidden}.company-user-button img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.company-user-button img[hidden]{display:none}.company-user-button img:not([hidden])+span{display:none}
+
+.conversation-avatar,.chat-avatar,.message-mini-avatar{overflow:hidden;position:relative}.conversation-avatar img,.chat-avatar img,.message-mini-avatar img{width:100%;height:100%;object-fit:cover;display:block}.conversation-avatar>span[hidden],.chat-avatar>span[hidden],.message-mini-avatar>span[hidden]{display:none!important}
+
+/* POLAR brand identity update — logo resmi dari pemilik proyek */
+.brand-mark,
+.company-brand-mark,
+.client-brand-mark,
+.admin-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.pa-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    background-color: #f5f9fc !important;
+    background-image: url("../images/polar-brand-logo.jpeg") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: cover !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.brand-mark svg,
+.company-brand-mark svg,
+.client-brand-mark svg,
+.admin-brand-mark svg,
+.ps-brand-mark svg,
+.pco-brand-mark svg,
+.pa-brand-mark svg,
+.plc-brand-mark svg,
+.pl-brand-mark svg {
+    display: none !important;
+}

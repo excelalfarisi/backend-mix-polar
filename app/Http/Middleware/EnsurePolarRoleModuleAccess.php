@@ -55,7 +55,13 @@ class EnsurePolarRoleModuleAccess
                 str_starts_with($routeName, 'student.freelance') => 'student.freelance',
                 in_array($routeName, ['student.jobs', 'student.job-detail', 'student.job-offers'], true) => 'student.jobs',
                 in_array($routeName, ['student.projects', 'student.project-history', 'student.project-detail'], true) => 'student.projects',
-                $routeName === 'student.portfolio.public' => null, // Published portfolios are public pages.
+                in_array($routeName, [
+                    'student.portfolio.public',
+                    'student.portfolio.collection',
+                    'student.portfolio.thumbnail',
+                    'student.portfolio.media',
+                    'student.portfolio.report',
+                ], true) => null, // Public assets are protected by the portfolio controller's PUBLISHED/owner checks.
                 str_starts_with($routeName, 'student.portfolio.') => 'student.portfolio',
                 $routeName === 'student.messages' => 'student.messages',
                 $routeName === 'student.notifications' => 'student.notifications',

@@ -33,10 +33,8 @@
     ));
 
     $sidebarStudentNumber = trim((string) ($sidebarStudent->student_number ?? ''));
-    $sidebarStudentId = $sidebarStudent->id_student ?? null;
     $sidebarUnreadNotificationCount = 0;
     $sidebarUnreadMessageCount = 0;
-    $sidebarPendingOfferCount = 0;
 
     if ($sidebarUserId && \Illuminate\Support\Facades\Schema::hasTable('notifications')
         && \Illuminate\Support\Facades\Schema::hasColumn('notifications', 'id_user')
@@ -54,25 +52,6 @@
             ->where('m.id_user', '<>', (int) $sidebarUserId)
             ->whereNull('m.read_at')->count();
     }
-
-    if ($sidebarStudentId) {
-        if (\Illuminate\Support\Facades\Schema::hasTable('customer_offers')) {
-            $sidebarPendingOfferCount += (int) \Illuminate\Support\Facades\DB::table('customer_offers')
-                ->where('id_student', (string) $sidebarStudentId)->where('status', 'PENDING')->count();
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('company_job_offers')) {
-            $sidebarPendingOfferCount += (int) \Illuminate\Support\Facades\DB::table('company_job_offers')
-                ->where('id_student', (string) $sidebarStudentId)->where('status', 'SENT')->count();
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('company_freelance_offers')) {
-            $sidebarPendingOfferCount += (int) \Illuminate\Support\Facades\DB::table('company_freelance_offers')
-                ->where('id_student', (string) $sidebarStudentId)->where('status', 'SENT')->count();
-        }
-        if (\Illuminate\Support\Facades\Schema::hasTable('student_freelance_marketplace_orders')) {
-            $sidebarPendingOfferCount += (int) \Illuminate\Support\Facades\DB::table('student_freelance_marketplace_orders')
-                ->where('seller_student_id', (string) $sidebarStudentId)->where('status', 'REQUESTED')->count();
-        }
-    }
 @endphp
 
 <aside class="student-sidebar">
@@ -89,14 +68,7 @@
             <x-polar-icon name="briefcase"/> <span>Lowongan</span>
         </a>
         <a href="{{ route('student.freelance') }}" wire:navigate class="nav-link {{ $activeMenu === 'freelance' ? 'active' : '' }}">
-            <x-polar-icon name="briefcase"/> <span>Freelance Marketplace</span>
-        </a>
-        <a href="{{ route('student.job-offers') }}" wire:navigate class="nav-link {{ $activeMenu === 'offers' ? 'active' : '' }}">
-            <x-polar-icon name="file-check"/> <span>Penawaran Kerja &amp; Proyek</span>
-            @if($sidebarPendingOfferCount > 0)<span class="nav-count">{{ $sidebarPendingOfferCount > 99 ? '99+' : $sidebarPendingOfferCount }}</span>@endif
-        </a>
-        <a href="{{ route('student.projects') }}" wire:navigate class="nav-link {{ $activeMenu === 'projects' ? 'active' : '' }}">
-            <x-polar-icon name="project"/> <span>Proyek</span>
+            <x-polar-icon name="code"/> <span>Freelance</span>
         </a>
         <a href="{{ route('student.messages') }}" wire:navigate class="nav-link {{ $activeMenu === 'messages' ? 'active' : '' }}">
             <x-polar-icon name="message"/> <span>Pesan</span>

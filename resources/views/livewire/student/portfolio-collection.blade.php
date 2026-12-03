@@ -39,7 +39,7 @@
         <section class="pc-hero">
             <div class="pc-kicker">POLAR VOCATIONAL CAREER HUB • PORTOFOLIO MAHASISWA</div>
             <h1>Karya &amp; Portofolio {{ $student['name'] }}</h1>
-            <p>{{ $student['bio'] ?: 'Kumpulan proyek, karya akademik, dan pengalaman kolaborasi industri yang telah disetujui untuk ditampilkan secara publik.' }}</p>
+            <p>{{ $student['bio'] ?: 'Kumpulan proyek, karya akademik, dan pengalaman kolaborasi industri yang diterbitkan langsung oleh mahasiswa.' }}</p>
             <div class="pc-owner">
                 <div class="pc-avatar">{{ collect(explode(' ', trim($student['name'])))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('') ?: 'M' }}</div>
                 <div><strong>{{ $student['name'] }}</strong><small>NPM {{ $student['student_number'] }}{{ $student['program'] ? ' • '.$student['program'] : '' }}</small></div>
@@ -48,7 +48,7 @@
         <div class="pc-stats">
             <div class="pc-stat"><small>Total Karya Terbit</small><strong>{{ $publishedCount }}</strong><span>Portofolio yang telah dipublikasikan</span></div>
             <div class="pc-stat"><small>Rata-rata Skor Review</small><strong>{{ $averageReviewScore !== null ? number_format($averageReviewScore, 1) : '—' }}</strong><span>{{ $averageReviewScore !== null ? 'Berdasarkan nilai review yang tersedia' : 'Belum ada penilaian tercatat' }}</span></div>
-            <div class="pc-stat"><small>Visibilitas</small><strong>Publik</strong><span>Karya telah disetujui untuk ditampilkan</span></div>
+            <div class="pc-stat"><small>Visibilitas</small><strong>Publik</strong><span>Portofolio diterbitkan langsung oleh mahasiswa</span></div>
         </div>
         <div class="pc-section-head"><div><h2>Semua Portofolio</h2><p>Jelajahi karya yang sudah diterbitkan oleh mahasiswa ini.</p></div><span class="pc-badge">{{ $publishedCount }} Karya</span></div>
         <div class="pc-grid">
@@ -62,7 +62,7 @@
                         @endif
                     </div>
                     <div class="pc-card-body">
-                        <div class="pc-badges"><span class="pc-badge">{{ $portfolio['category'] }}</span><span class="pc-badge pc-badge-teal">✓ Terbit &amp; Terkurasi</span></div>
+                        <div class="pc-badges"><span class="pc-badge">{{ $portfolio['category'] }}</span><span class="pc-badge pc-badge-teal">✓ Terbit Publik</span></div>
                         <h3>{{ $portfolio['title'] }}</h3>
                         <div class="pc-client">{{ $portfolio['client_name'] ?: $portfolio['execution_type'] }}{{ $portfolio['period_label'] ? ' • '.$portfolio['period_label'] : '' }}</div>
                         <p>{{ \Illuminate\Support\Str::limit($portfolio['summary'], 180) }}</p>

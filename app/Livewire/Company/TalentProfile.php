@@ -2,6 +2,10 @@
 
 namespace App\Livewire\Company;
 
+use App\Support\CompanyAccountPhoto;
+use App\Support\CompanyLogoUrl;
+use App\Support\StudentProfilePhoto;
+use App\Services\StudentPublicProfileData;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -37,10 +41,13 @@ class TalentProfile extends Component
         }
         abort_unless($userId, 403, 'Silakan masuk menggunakan akun perusahaan.');
         $company = DB::table('companies as c')->join('users as u', 'u.id_user', '=', 'c.id_user')
-            ->where('c.id_user', $userId)->first(['c.id_company', 'c.company_name', 'c.address', 'c.logo', 'u.full_name as pic_name']);
+            ->where('c.id_user', $userId)->first(['c.id_company', 'c.company_name', 'c.address', 'c.logo', 'c.updated_at', 'u.full_name as pic_name']);
         abort_unless($company, 403, 'Profil perusahaan belum terdaftar.');
         $this->companyId = (int) $company->id_company;
         $this->companyUserId = $userId;
+        $picPhotoPath = Schema::hasTable('company_account_profiles')
+            ? DB::table('company_account_profiles')->where('id_company', $this->companyId)->where('id_user', $userId)->value('profile_photo')
+            : null;
         $verification = Schema::hasTable('company_verifications')
             ? DB::table('company_verifications')->where('id_company', $this->companyId)->orderByDesc('id_verification')->value('verification_status')
             : null;
@@ -50,6 +57,8 @@ class TalentProfile extends Component
             'name' => (string) $company->company_name,
             'address' => (string) ($company->address ?? ''),
             'logo' => $company->logo,
+            'logo_url' => CompanyLogoUrl::make($company->logo ?? null, $this->companyId, $company->updated_at ?? null),
+            'pic_photo_url' => CompanyAccountPhoto::url($picPhotoPath, $this->companyId, $userId),
             'pic_name' => (string) ($company->pic_name ?? 'PIC Perusahaan'),
             'verification_status' => (string) ($verification ?? 'BELUM DIVERIFIKASI'),
             'verified' => $verification === 'APPROVED',
@@ -178,6 +187,7 @@ class TalentProfile extends Component
             'domicile' => (string) ($profile->domicile ?? ''),
             'bio' => (string) (($profile->bio ?? '') ?: ($record->bio ?? '')),
             'photo' => (string) ($record->profile_photo ?? ''),
+            'photo_url' => StudentProfilePhoto::url($record->profile_photo ?? null, $this->studentId),
             'cv' => (string) (($record->cv_url ?? '') ?: ($cvDocument->file_url ?? '')),
             'cv_document' => $cvDocument,
             'portfolio_count' => $portfolios->count(),
@@ -191,9 +201,20 @@ class TalentProfile extends Component
 
     public function render()
     {
-        $data = $this->studentData();
-        return view('livewire.company.talent-profile', $data)->layout('layouts.company', [
-            'activeMenu' => 'talent', 'pageTitle' => 'Profil Talenta', 'companyData' => $this->companyData,
+        $this->ensureCompany();
+        $data = app(StudentPublicProfileData::class)->build($this->studentId);
+        $data['showCompanyActions'] = true;
+        $data['isSaved'] = Schema::hasTable('company_saved_talents')
+            && DB::table('company_saved_talents')
+                ->where('id_company', $this->companyId)
+                ->where('id_student', $this->studentId)
+                ->exists();
+        $data['notice'] = $this->notice;
+
+        return view('livewire.shared.student-public-profile', $data)->layout('layouts.company', [
+            'activeMenu' => 'talent',
+            'pageTitle' => 'Profil Talenta',
+            'companyData' => $this->companyData,
         ]);
     }
 }

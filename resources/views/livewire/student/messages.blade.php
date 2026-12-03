@@ -9,6 +9,38 @@
 .polar-cs-contact-meta{flex:0 0 auto;color:#147f8a;font-size:11px;font-weight:800}
 .polar-cs-error-inline{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#fff1f2;color:#a52f40;font-size:11px;line-height:1.4}
 .polar-cs-contact-meta b{min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px;border-radius:99px;background:#e34e5d;color:#fff;font-size:11px}
+
+/* Local, self-contained fix for the student inbox filter chips.
+   Keeping these rules in this Livewire view prevents layout/CSS cache or
+   stylesheet load order from clipping the chip labels. */
+.messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-strip{
+    position:relative!important;display:flex!important;flex:0 0 56px!important;flex-flow:row nowrap!important;
+    align-items:center!important;justify-content:flex-start!important;align-self:stretch!important;
+    width:100%!important;min-width:0!important;min-height:56px!important;height:56px!important;max-height:56px!important;
+    margin:0!important;padding:8px 12px!important;box-sizing:border-box!important;gap:7px!important;
+    overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;white-space:nowrap!important;
+    border-bottom:1px solid #e6ebf4;line-height:normal!important;
+}
+.messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-chip{
+    position:relative!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+    align-self:center!important;width:auto!important;min-width:max-content!important;min-height:36px!important;height:36px!important;max-height:36px!important;
+    margin:0!important;padding:0 14px!important;box-sizing:border-box!important;border:0!important;border-radius:999px!important;
+    background:#eff3ff!important;color:#50627c!important;font-family:inherit!important;font-size:12px!important;font-weight:750!important;
+    line-height:1!important;text-align:center!important;text-indent:0!important;text-transform:none!important;white-space:nowrap!important;
+    vertical-align:middle!important;transform:none!important;cursor:pointer!important;
+}
+.messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-chip > span{
+    display:block!important;position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:0!important;line-height:1!important;transform:none!important;vertical-align:middle!important;
+}
+.messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-chip.active{background:#102d48!important;color:#fff!important}
+.messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-chip:focus-visible{outline:2px solid #0b9289!important;outline-offset:-2px!important}
+.messages-db-shell.polar-message-stage.is-inbox .conversation-list{flex:1 1 0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important}
+@media(max-width:760px){
+    .messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-strip{gap:6px!important;padding-right:10px!important;padding-left:10px!important}
+    .messages-db-shell.polar-message-stage.is-inbox .polar-student-chat-filter-chip{min-height:34px!important;height:34px!important;max-height:34px!important;padding:0 11px!important;font-size:11px!important}
+}
 @media(max-width:640px){.polar-cs-contact{gap:9px;margin:8px 0 10px;padding:10px}.polar-cs-contact-icon{width:38px;height:38px;flex-basis:38px}.polar-cs-contact-copy strong{font-size:12px}.polar-cs-contact-copy small{font-size:10px}}
 </style>
 
@@ -28,38 +60,42 @@
 
         <label class="conversation-search">
             <x-polar-icon name="search" size="16" />
-            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Cari pesan, mitra, atau dosen...">
+            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Cari pesan atau mitra...">
         </label>
 
-        <div class="conversation-filters">
-            @foreach (['Semua', 'Perusahaan', 'Mitra Magang', 'Klien UMKM', 'Dosen'] as $filter)
-                <button type="button" class="{{ $activeFilter === $filter ? 'active' : '' }}" wire:click="setFilter('{{ $filter }}')">
-                    {{ $filter }}
+        <div class="conversation-filters polar-student-chat-filter-strip" role="group" aria-label="Filter percakapan">
+            @foreach (['Semua', 'Perusahaan', 'Mitra Magang', 'Klien UMKM'] as $filter)
+                <button type="button" class="polar-student-chat-filter-chip {{ $activeFilter === $filter ? 'active' : '' }}" wire:click="setFilter('{{ $filter }}')">
+                    <span>{{ $filter }}</span>
                 </button>
             @endforeach
         </div>
 
         <div class="conversation-list">
             @forelse ($conversations as $conversation)
-                <button
-                    type="button"
+                <div
                     class="conversation-item {{ (int) $selectedConversation === (int) $conversation->id_conversation ? 'selected' : '' }}"
                     wire:key="conversation-{{ $conversation->id_conversation }}"
-                    wire:click="selectConversation({{ $conversation->id_conversation }})"
                 >
-                    <span class="conversation-avatar">{{ $conversation->initial }}</span>
-                    <span class="conversation-copy">
-                        <strong>{{ $conversation->display_name }}</strong>
-                        <small class="conversation-tag">{{ $conversation->tag }}{{ $conversation->organization_name ? ' • '.$conversation->organization_name : '' }}</small>
-                        <span>{{ \Illuminate\Support\Str::limit($conversation->preview, 68) }}</span>
-                    </span>
-                    <span class="conversation-side">
-                        <small>{{ $conversation->time_label }}</small>
-                        @if ($conversation->unread_count > 0)
-                            <b>{{ $conversation->unread_count }}</b>
-                        @endif
-                    </span>
-                </button>
+                    @if(!empty($conversation->profile_url))
+                        <a class="conversation-avatar" href="{{ $conversation->profile_url }}" aria-label="Lihat profil {{ $conversation->display_name }}">@if(!empty($conversation->profile_photo_url))<img src="{{ $conversation->profile_photo_url }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $conversation->initial }}</span>@else{{ $conversation->initial }}@endif</a>
+                    @else
+                        <span class="conversation-avatar">{{ $conversation->initial }}</span>
+                    @endif
+                    <button type="button" class="conversation-open" wire:click="selectConversation({{ $conversation->id_conversation }})">
+                        <span class="conversation-copy">
+                            <strong>{{ $conversation->display_name }}</strong>
+                            <small class="conversation-tag">{{ $conversation->tag }}{{ $conversation->organization_name ? ' • '.$conversation->organization_name : '' }}</small>
+                            <span>{{ \Illuminate\Support\Str::limit($conversation->preview, 68) }}</span>
+                        </span>
+                        <span class="conversation-side">
+                            <small>{{ $conversation->time_label }}</small>
+                            @if ($conversation->unread_count > 0)
+                                <b>{{ $conversation->unread_count }}</b>
+                            @endif
+                        </span>
+                    </button>
+                </div>
             @empty
                 <div class="messages-empty-list">
                     <strong>Belum ada percakapan</strong>
@@ -80,9 +116,13 @@
         @elseif ($selected)
             <header class="chat-header">
                 <button type="button" class="messages-back-button" wire:click="backToInbox" aria-label="Kembali ke daftar pesan">←</button>
-                <span class="chat-avatar">{{ $selected->initial }}</span>
+                @if(!empty($selected->profile_url))
+                    <a class="chat-avatar" href="{{ $selected->profile_url }}" aria-label="Lihat profil {{ $selected->display_name }}">@if(!empty($selected->profile_photo_url))<img src="{{ $selected->profile_photo_url }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $selected->initial }}</span>@else{{ $selected->initial }}@endif</a>
+                @else
+                    <span class="chat-avatar">{{ $selected->initial }}</span>
+                @endif
                 <div class="chat-header-copy">
-                    <strong>{{ $selected->display_name }}</strong>
+                    <strong>@if(!empty($selected->profile_url))<a class="profile-name-link" href="{{ $selected->profile_url }}">{{ $selected->display_name }}</a>@else{{ $selected->display_name }}@endif</strong>
                     <span class="chat-subtitle">
                         <b>{{ $selected->tag }}</b>
                         @if ($selected->organization_name)
@@ -110,11 +150,23 @@
                 @forelse ($currentMessages as $message)
                     <div class="chat-message-row {{ $message->is_mine ? 'mine' : '' }}" wire:key="message-{{ $message->id_message }}">
                         @unless ($message->is_mine)
-                            <span class="message-mini-avatar">{{ $message->initial }}</span>
+                            @if(!empty($message->profile_url))
+                                <a class="message-mini-avatar" href="{{ $message->profile_url }}" aria-label="Lihat profil {{ $message->sender_full_name }}">
+                                    @if (!empty($message->profile_photo_url))<img src="{{ $message->profile_photo_url }}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $message->initial }}</span>@else{{ $message->initial }}@endif
+                                </a>
+                            @else
+                                <span class="message-mini-avatar">{{ $message->initial }}</span>
+                            @endif
                         @endunless
                         <div class="message-content">
                             <small>
-                                {{ $message->is_mine ? 'Kamu' : ($message->sender_full_name) }}
+                                @if($message->is_mine)
+                                    Kamu
+                                @elseif(!empty($message->profile_url))
+                                    <a class="profile-name-link" href="{{ $message->profile_url }}">{{ $message->sender_full_name }}</a>
+                                @else
+                                    {{ $message->sender_full_name }}
+                                @endif
                                 • {{ \Carbon\Carbon::parse($message->sent_at)->format('H:i') }} WIB
                             </small>
                             @if (trim((string) $message->message) !== '')
@@ -130,7 +182,14 @@
                             @endif
                         </div>
                         @if ($message->is_mine)
-                            <span class="message-own-avatar">{{ collect(preg_split('/\s+/', trim(Auth::user()->full_name ?? 'Mahasiswa')))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
+                            <span class="message-own-avatar">
+                                @if (!empty($currentUserPhotoUrl))
+                                    <img src="{{ $currentUserPhotoUrl }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                    <span hidden>{{ collect(preg_split('/\s+/', trim($currentUserName ?? 'Mahasiswa')))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
+                                @else
+                                    {{ collect(preg_split('/\s+/', trim($currentUserName ?? 'Mahasiswa')))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}
+                                @endif
+                            </span>
                         @endif
                     </div>
                 @empty
@@ -186,11 +245,20 @@
                 <div class="new-contact-search"><x-polar-icon name="search" size="16"/><input id="studentContactSearch" type="search" wire:model.live.debounce.300ms="contactSearch" placeholder="Nama, email, NIM, atau organisasi..." autocomplete="off"></div>
                 <div class="new-contact-results" aria-label="Hasil pencarian kontak">
                     @forelse ($availableContacts as $contact)
-                        <button type="button" class="new-contact-result" wire:key="student-new-contact-{{ $contact->id_user }}" wire:click="startConversation({{ (int) $contact->id_user }})">
-                            <span class="new-contact-result-avatar">{{ collect(preg_split('/\s+/', trim($contact->label)))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
-                            <span class="new-contact-result-copy"><strong>{{ $contact->label }}</strong><small>{{ $contact->role_label }} • {{ $contact->organization }}</small><em>{{ $contact->email }}</em></span>
-                            <span class="new-contact-result-arrow">›</span>
-                        </button>
+                        <div class="new-contact-result" wire:key="student-new-contact-{{ $contact->id_user }}">
+                            @if(!empty($contact->profile_url))<a class="new-contact-result-avatar" href="{{ $contact->profile_url }}" aria-label="Lihat profil {{ $contact->label }}">
+                                @if (!empty($contact->profile_photo_url))
+                                    <img src="{{ $contact->profile_photo_url }}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                    <span hidden>{{ collect(preg_split('/\s+/', trim($contact->label)))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
+                                @else
+                                    {{ collect(preg_split('/\s+/', trim($contact->label)))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}
+                                @endif
+                            </a>@else<span class="new-contact-result-avatar">{{ mb_strtoupper(mb_substr($contact->label, 0, 2)) }}</span>@endif
+                            <button type="button" class="new-contact-result-open" wire:click="startConversation({{ (int) $contact->id_user }})">
+                                <span class="new-contact-result-copy"><strong>{{ $contact->label }}</strong><small>{{ $contact->role_label }} • {{ $contact->organization }}</small><em>{{ $contact->email }}</em></span>
+                                <span class="new-contact-result-arrow">›</span>
+                            </button>
+                        </div>
                     @empty
                         <div class="new-contact-empty">{{ $contactSearch !== '' ? 'Kontak tidak ditemukan. Coba kata kunci lain.' : 'Belum ada kontak yang tersedia.' }}</div>
                     @endforelse

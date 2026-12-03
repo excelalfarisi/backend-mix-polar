@@ -165,8 +165,10 @@ class Notifications extends Component
     private function categoryForType(string $type): string
     {
         $value = strtoupper($type);
-        if (str_contains($value, 'MESSAGE')) return 'MESSAGE';
+        // Negotiation chat is still a Freelance activity, not the generic inbox.
+        // This keeps its notification filter and destination aligned with the order workspace.
         if (str_contains($value, 'FREELANCE') || str_contains($value, 'PROJECT_OFFER') || str_contains($value, 'PENAWARAN_PROYEK')) return 'FREELANCE';
+        if (str_contains($value, 'MESSAGE')) return 'MESSAGE';
         if (str_contains($value, 'DEADLINE') || str_contains($value, 'MILESTONE')) return 'DEADLINE';
         if (str_contains($value, 'APPLICATION') || str_contains($value, 'LAMARAN') || str_contains($value, 'INTERVIEW')) return 'APPLICATION';
         if (str_contains($value, 'JOB') || str_contains($value, 'LOWONGAN')) return 'JOB';
@@ -218,9 +220,37 @@ class Notifications extends Component
                 elseif (str_contains($searchable, 'IN_PROGRESS') || str_contains($searchable, 'BERJALAN')) $orderStatus = 'IN_PROGRESS';
             }
             $normalizedType = strtoupper($type);
-            $isFreelanceOffer = str_contains($normalizedType, 'FREELANCE') || str_contains($normalizedType, 'PROJECT_OFFER') || str_contains($normalizedType, 'PENAWARAN_PROYEK');
+            $isMarketplaceActivity = str_contains($normalizedType, 'FREELANCE_NEGOTIATION')
+                || str_contains($normalizedType, 'FREELANCE_AGREEMENT')
+                || str_contains($normalizedType, 'FREELANCE_MARKETPLACE')
+                || str_contains($normalizedType, 'FREELANCE_DISPUTE')
+                || str_contains($normalizedType, 'FREELANCE_REVIEW');
+            $isCompanyFreelanceOffer = str_contains($normalizedType, 'PROJECT_OFFER')
+                || str_contains($normalizedType, 'PENAWARAN_PROYEK')
+                || in_array($normalizedType, ['FREELANCE_OFFER', 'FREELANCE_OFFER_RESPONSE'], true);
+            $isFreelanceOffer = $isMarketplaceActivity || $isCompanyFreelanceOffer;
+            $isNegotiation = str_contains($normalizedType, 'FREELANCE_NEGOTIATION') || str_contains($normalizedType, 'FREELANCE_AGREEMENT');
             $isEmploymentOffer = str_contains($normalizedType, 'JOB_OFFER');
-            $isOffer = $isFreelanceOffer || $isEmploymentOffer;
+            $actionUrl = ! empty($row->action_url) ? (string) $row->action_url : match (true) {
+                $isMarketplaceActivity => route('student.freelance', ['tab' => 'orders']),
+                $isCompanyFreelanceOffer => route('student.freelance', ['tab' => 'company-offers']),
+                $isEmploymentOffer => route('student.jobs'),
+                $category === 'MESSAGE' => route('student.messages'),
+                $category === 'ORDER' => route('student.freelance', ['tab' => 'orders']),
+                $category === 'JOB', $category === 'APPLICATION' => route('student.jobs'),
+                default => route('student.dashboard'),
+            };
+            $actionLabel = match (true) {
+                $isNegotiation => 'Buka Ruang Negosiasi',
+                $isMarketplaceActivity => 'Buka Pesanan Freelance',
+                $isCompanyFreelanceOffer => 'Tinjau Penawaran Proyek',
+                $isEmploymentOffer => 'Tinjau Tawaran Kerja',
+                $category === 'MESSAGE' => 'Buka Pesan',
+                $category === 'ORDER' => 'Buka Workspace Proyek',
+                $category === 'APPLICATION' => 'Pantau Status Lamaran',
+                $category === 'JOB' => 'Lihat Lowongan',
+                default => 'Lihat Detail',
+            };
 
             return [
                 'key' => $key,
@@ -233,8 +263,8 @@ class Notifications extends Component
                 'created_at' => Carbon::parse($row->created_at),
                 'is_read' => (bool) $row->is_read,
                 'icon' => $meta['icon'], 'tone' => $meta['tone'], 'tag' => $meta['label'],
-                'action_label' => $isFreelanceOffer ? 'Tinjau Penawaran Proyek' : ($isEmploymentOffer ? 'Tinjau Tawaran Kerja' : ($category === 'MESSAGE' ? 'Buka Pesan' : ($category === 'ORDER' ? 'Buka Workspace Proyek' : ($category === 'APPLICATION' ? 'Pantau Status Lamaran' : ($category === 'JOB' ? 'Lihat Lowongan' : 'Lihat Detail'))))),
-                'action_url' => $isOffer ? route('student.job-offers') : ($category === 'MESSAGE' ? route('student.messages') : ($category === 'ORDER' ? route('student.projects') : ($category === 'JOB' || $category === 'APPLICATION' ? route('student.jobs') : route('student.dashboard')))),
+                'action_label' => $actionLabel,
+                'action_url' => $actionUrl,
                 'order_status' => $orderStatus,
             ];
         })->filter()->values()->all();
@@ -379,7 +409,7 @@ class Notifications extends Component
                         'Kamu menerima penawaran proyek "'.$offer->project_title.'" dengan nilai Rp '.number_format((float) $offer->budget_amount, 0, ',', '.').'. Kode '.$offer->offer_code.'. Buka Penawaran Kerja & Proyek untuk memeriksa ruang lingkup, deliverables, milestone, dan ketentuan kontrak.',
                         $sentAt,
                         'briefcase', 'teal', 'Penawaran Proyek',
-                        'Tinjau Penawaran Proyek', route('student.job-offers')
+                        'Tinjau Penawaran Proyek', route('student.freelance', ['tab' => 'company-offers'])
                     );
                 }
             } catch (Throwable $exception) {
@@ -403,7 +433,7 @@ class Notifications extends Component
                     $events[] = $this->domainEvent(
                         'message:'.$row->id_message, 'NEW_MESSAGE', 'Pesan baru dari '.$row->sender_name,
                         'Konteks: '.($row->context_label ?: 'Percakapan POLAR').'. '.mb_strimwidth((string) $row->message, 0, 180, '…'),
-                        $row->sent_at, 'message-circle', 'navy', 'Pesan Mitra', 'Balas Pesan', route('student.messages')
+                        $row->sent_at, 'message-circle', 'navy', 'Pesan Mitra', 'Balas Pesan', route('student.messages', ['conversation' => (int) $row->id_conversation])
                     );
                 }
             } catch (Throwable $exception) { report($exception); }

@@ -108,3 +108,37 @@ body.polar-client-login .plc-page{--plc-ink:#082b45;--plc-muted:#525b65;--plc-bl
 @media(max-width:900px){.plc-main{width:min(620px,calc(100% - 44px));grid-template-columns:1fr;gap:36px;padding:42px 0 52px}.plc-hero h1{max-width:640px;font-size:clamp(36px,6vw,46px)}.plc-hero-description{max-width:640px}.plc-feature-cards{grid-template-columns:repeat(2,minmax(0,176px))}.plc-login-card{max-width:620px;margin:0 auto}.plc-footer{padding:14px 24px}}
 @media(max-width:600px){.plc-header{height:64px;flex-basis:64px}.plc-header-inner{width:calc(100% - 32px);gap:10px}.plc-brand{gap:7px}.plc-brand-mark{width:30px;height:30px;flex-basis:30px}.plc-brand-mark svg{width:25px;height:25px}.plc-brand-name{font-size:19px}.plc-brand-divider{height:17px;margin-left:1px;margin-right:0}.plc-official{padding:4px 7px;font-size:9px;gap:5px}.plc-official i{width:6px;height:6px}.plc-header-nav{gap:10px}.plc-help-link{font-size:0;gap:0}.plc-help-link svg{width:19px;height:19px}.plc-switch-link{padding:8px 10px;font-size:10px;gap:4px}.plc-main{width:calc(100% - 32px);padding:33px 0 40px;gap:28px}.plc-eyebrow{font-size:10px;padding:7px 10px}.plc-hero h1{margin:20px 0 11px;font-size:34px;letter-spacing:-1.35px;line-height:1.02}.plc-hero-description{font-size:14px;line-height:1.55}.plc-feature-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:23px}.plc-feature-card{min-height:142px;padding:12px}.plc-feature-card h2{font-size:13px}.plc-feature-card p{font-size:11px}.plc-partner-proof{gap:10px;margin-top:18px;padding-top:13px}.plc-avatar{width:29px;height:29px;font-size:9px}.plc-avatar svg{width:15px;height:15px}.plc-partner-proof p{font-size:10px}.plc-card-content{padding:23px 18px 24px}.plc-card-topline{margin-bottom:20px;gap:7px}.plc-card-badge{font-size:10px;padding:6px 8px}.plc-card-official{font-size:10px;gap:5px}.plc-card-official i{width:6px;height:6px;flex-basis:6px}.plc-login-card h2{font-size:23px}.plc-card-description{font-size:12px}.plc-form{margin-top:22px}.plc-field label,.plc-label-row label{font-size:13px}.plc-input-wrap{height:48px;border-radius:11px}.plc-field small{font-size:10px}.plc-password-field{margin-top:18px}.plc-label-row>span{font-size:10px}.plc-form-options{margin:16px 0 20px;gap:8px}.plc-remember{font-size:11px!important;gap:7px}.plc-form-options>a{font-size:11px}.plc-submit{height:49px;font-size:13px}.plc-google{height:47px;font-size:12px}.plc-register{margin-top:21px;font-size:12px}.plc-security-note{padding:12px 13px;gap:8px}.plc-security-note p{font-size:10px}.plc-footer{width:100%;padding:13px 16px;flex-direction:column;align-items:flex-start;gap:8px;font-size:10px}.plc-footer nav{gap:14px}.plc-footer a,.plc-footer nav span{font-size:10px}}
 @media(max-width:370px){.plc-brand-divider,.plc-official{display:none}.plc-switch-link{font-size:9px}.plc-card-topline{align-items:flex-start;flex-direction:column}.plc-card-official{align-self:flex-end;margin-top:-3px}.plc-form-options{align-items:flex-start;flex-direction:column}.plc-form-options>a{align-self:flex-end}}
+
+/* POLAR brand identity update — logo resmi dari pemilik proyek */
+.brand-mark,
+.company-brand-mark,
+.client-brand-mark,
+.admin-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.pa-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    background-color: #f5f9fc !important;
+    background-image: url("../images/polar-brand-logo.jpeg") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: cover !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.brand-mark svg,
+.company-brand-mark svg,
+.client-brand-mark svg,
+.admin-brand-mark svg,
+.ps-brand-mark svg,
+.pco-brand-mark svg,
+.pa-brand-mark svg,
+.plc-brand-mark svg,
+.pl-brand-mark svg {
+    display: none !important;
+}

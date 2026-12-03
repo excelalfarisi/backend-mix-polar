@@ -9,7 +9,7 @@ use Livewire\Component;
 
 class PortfolioPublic extends Component
 {
-    public array $portfolio = [];
+    public array $portfolioData = [];
     public array $student = [];
     public array $gallery = [];
     public array $techStack = [];
@@ -26,7 +26,7 @@ class PortfolioPublic extends Component
             ->first();
 
         abort_unless($record, 404);
-        $this->portfolio = (array) $record;
+        $this->portfolioData = (array) $record;
         $this->coverAvailable = ! empty($record->thumbnail_path)
             && Storage::disk('local')->exists($record->thumbnail_path);
 

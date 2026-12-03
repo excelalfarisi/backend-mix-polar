@@ -1,0 +1,143 @@
+/* POLAR auth repair: explicit brand image and natural-flow layout safeguards. */
+html { min-width: 320px; }
+body.pa-page,
+body.ps-page,
+body.pco-page,
+body.polar-client-login,
+body.polar-shared-login {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* The logo is a real image asset, not a CSS background or a hidden SVG. */
+.pa-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border-radius: 50%;
+    padding: 0;
+    line-height: 0;
+    background: #f5f9fc;
+}
+.pa-brand-mark > img,
+.ps-brand-mark > img,
+.pco-brand-mark > img,
+.plc-brand-mark > img,
+.pl-brand-mark > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 50%;
+}
+
+/* Prevent grid/flex children from being cut by their intrinsic minimum width. */
+.pa-header, .ps-header, .ps-login-header, .pco-header, .plc-header,
+.plc-header-inner, .pl-header, .pa-footer, .plc-footer, .pco-footer {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+.pa-role-main, .pa-auth-main, .pa-register-main, .pa-recovery-main,
+.pa-otp-main, .pa-reset-main, .ps-login-main, .ps-register-main,
+.pco-main, .pco-register-main, .pco-forgot-main, .pco-otp-main,
+.pl-main, .plc-main {
+    box-sizing: border-box;
+    height: auto;
+    max-height: none;
+    min-width: 0;
+    overflow: visible;
+}
+.pa-role-grid > *, .pa-auth-main > *, .ps-login-main > *,
+.ps-register-main > *, .pco-main > *, .pco-register-main > *,
+.pl-main > *, .plc-main > * {
+    min-width: 0;
+    max-width: 100%;
+}
+.pa-role-card, .pa-auth-card, .ps-login-card, .ps-register-card,
+.pco-card, .pl-card, .plc-login-card {
+    box-sizing: border-box;
+    height: auto;
+    max-height: none;
+    min-width: 0;
+}
+.pa-role-card-body, .pa-card-content, .ps-register-card,
+.pco-card, .plc-card-content, .pl-card {
+    overflow-wrap: anywhere;
+}
+
+/* The role selector keeps all three cards visible without excessive top/bottom gaps. */
+.pa-role-main {
+    padding-top: clamp(34px, 6vh, 66px);
+    padding-bottom: clamp(30px, 4vh, 48px);
+}
+.pa-role-grid { align-items: stretch; }
+.pa-role-card { min-height: 380px; }
+.pa-role-card-body { flex: 1 1 auto; }
+.pa-role-card-body > p { min-height: 0; }
+.pa-role-card-action { min-width: 0; flex-wrap: wrap; }
+.pa-footer { flex-wrap: wrap; }
+.pa-footer nav { flex-wrap: wrap; }
+
+/* Student registration and login remain content-driven, so longer text can wrap. */
+.ps-register-main, .ps-login-main { min-height: 0; }
+.ps-register-form, .ps-register-benefits, .ps-expanded-footer-grid { min-width: 0; }
+.ps-register-form > label.ps-terms { display: flex; align-items: flex-start; gap: 14px; }
+.ps-terms > span:first-of-type { flex: 0 0 18px; }
+.ps-terms > span:last-child { flex: 1 1 auto; min-width: 0; }
+
+@media (max-width: 1050px) {
+    .pa-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+    .pa-header, .ps-header, .ps-login-header, .pco-header,
+    .pl-header, .plc-header-inner {
+        height: auto;
+        min-height: 62px;
+        flex-wrap: wrap;
+        row-gap: 10px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+    .pa-header-nav, .pa-header-right, .ps-header-nav, .ps-login-nav,
+    .pl-header-right, .plc-header-nav {
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+    .pa-role-grid { grid-template-columns: minmax(0, 1fr); }
+    .pa-role-card { min-height: 0; }
+    .pa-role-card-body > p { min-height: 0; }
+    .pa-role-main { padding-top: 34px; padding-bottom: 34px; }
+    .pa-footer { justify-content: center; text-align: center; }
+    .pa-footer nav { justify-content: center; }
+}
+@media (max-width: 560px) {
+    .pa-header { gap: 8px; }
+    .pa-header-nav { margin-left: auto; }
+    .pa-header-divider, .pa-official { display: none; }
+    .pa-role-main, .pa-auth-main, .pa-register-main, .pa-recovery-main,
+    .pa-otp-main, .pa-reset-main, .ps-login-main, .ps-register-main,
+    .pco-main, .pco-register-main, .pco-forgot-main, .pco-otp-main,
+    .pl-main, .plc-main {
+        width: calc(100% - 28px);
+        padding-top: 26px;
+        padding-bottom: 30px;
+    }
+    .ps-header-nav, .ps-login-nav, .plc-header-nav, .pl-header-right {
+        gap: 8px;
+    }
+    .ps-expanded-footer-grid { grid-template-columns: minmax(0, 1fr); }
+    .pa-footer nav { gap: 10px 14px; }
+}

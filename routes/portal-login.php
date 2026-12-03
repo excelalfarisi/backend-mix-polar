@@ -84,17 +84,10 @@ Route::post('/pemulihan/mahasiswa/kata-sandi-baru', [StudentAuthController::clas
     ->middleware('throttle:5,1')->name('student.password.update');
 
 
-// Company partner registration, email verification, and password recovery.
+// Company partner registration with admin approval, plus password recovery OTP.
 Route::get('/daftar/perusahaan', [CompanyAuthController::class, 'showRegister'])->name('register.company');
 Route::post('/daftar/perusahaan', [CompanyAuthController::class, 'register'])
     ->middleware('throttle:5,1')->name('register.company.store');
-Route::get('/verifikasi/perusahaan/otp', [CompanyAuthController::class, 'showRegistrationOtp'])
-    ->name('company.registration.otp');
-Route::post('/verifikasi/perusahaan/otp', [CompanyAuthController::class, 'verifyRegistrationOtp'])
-    ->middleware('throttle:10,1')->name('company.registration.otp.verify');
-Route::post('/verifikasi/perusahaan/otp/kirim-ulang', [CompanyAuthController::class, 'resendRegistrationOtp'])
-    ->middleware('throttle:3,1')->name('company.registration.otp.resend');
-
 Route::get('/pemulihan/perusahaan', [CompanyAuthController::class, 'showForgotPassword'])
     ->name('company.password.request');
 Route::post('/pemulihan/perusahaan', [CompanyAuthController::class, 'sendPasswordOtp'])

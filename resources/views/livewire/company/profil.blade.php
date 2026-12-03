@@ -4,7 +4,6 @@
     <nav class="cp-profile-tabs" role="tablist" aria-label="Pengaturan profil perusahaan">
         <button type="button" role="tab" aria-selected="{{ $profileTab === 'company' ? 'true' : 'false' }}" class="{{ $profileTab === 'company' ? 'selected' : '' }}" wire:click="setProfileTab('company')">▦ 1. Informasi Perusahaan</button>
         <button type="button" role="tab" aria-selected="{{ $profileTab === 'account' ? 'true' : 'false' }}" class="{{ $profileTab === 'account' ? 'selected' : '' }}" wire:click="setProfileTab('account')">♙ 2. Pengaturan Akun</button>
-        <button type="button" role="tab" aria-selected="{{ $profileTab === 'security' ? 'true' : 'false' }}" class="{{ $profileTab === 'security' ? 'selected' : '' }}" wire:click="setProfileTab('security')">⬟ 3. Keamanan</button>
     </nav>
 
     @php
@@ -13,7 +12,11 @@
             : ($companyData['cover']
                 ? (str_starts_with($companyData['cover'], 'http') ? $companyData['cover'] : asset('storage/'.$companyData['cover']))
                 : null);
-        $picPhotoSource = $picPhotoUpload ? $picPhotoUpload->temporaryUrl() : (!empty($accountPhoto) ? asset('storage/'.$accountPhoto) : null);
+        $picPhotoSource = $picPhotoUpload ? $picPhotoUpload->temporaryUrl() : ($companyData['pic_photo_url'] ?? null);
+        $logoSource = $companyLogoUpload
+            ? $companyLogoUpload->temporaryUrl()
+            : ($companyData['logo_url'] ?? null);
+        $companyInitials = collect(preg_split('/\s+/', trim((string) ($companyData['name'] ?? 'Perusahaan POLAR'))) ?: [])->filter()->take(2)->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('') ?: 'PL';
     @endphp
 
     <section class="cp-profile-hero">
@@ -30,12 +33,25 @@
             </div>
         </div>
         <div class="cp-profile-identity">
-            <div class="cp-company-logo">
-                @if($companyData['logo'])
-                    <img src="{{ str_starts_with($companyData['logo'], 'http') ? $companyData['logo'] : asset('storage/'.$companyData['logo']) }}" alt="Logo {{ $companyData['name'] }}">
-                @else
-                    <span>{{ collect(explode(' ', $companyData['name']))->filter()->take(2)->map(fn($w) => mb_substr($w,0,1))->implode('') }}</span>
-                @endif
+            <div class="cp-company-logo-wrap">
+                <div class="cp-company-logo" wire:key="company-organization-logo-{{ $companyData['id'] }}-{{ sha1((string) ($companyData['logo'] ?? '')) }}">
+                    @if($logoSource)
+                        <img src="{{ $logoSource }}" alt="Logo {{ $companyData['name'] }}" onerror="this.style.display='none';const fallback=this.nextElementSibling;if(fallback){fallback.hidden=false;fallback.style.display='grid';}">
+                        <span class="cp-company-logo-fallback" hidden>{{ $companyInitials }}</span>
+                    @else
+                        <span class="cp-company-logo-fallback">{{ $companyInitials }}</span>
+                    @endif
+                </div>
+                <div class="cp-company-logo-controls">
+                    <label class="cp-logo-pick-button">
+                        <span>{{ $companyLogoUpload ? 'Logo dipilih' : 'Ganti Logo Perusahaan' }}</span>
+                        <input type="file" accept="image/png,image/jpeg,image/webp" wire:model="companyLogoUpload" aria-label="Pilih logo perusahaan">
+                    </label>
+                    <button type="button" class="cp-logo-save-button" wire:click="saveCompanyLogo" wire:loading.attr="disabled" wire:target="companyLogoUpload,saveCompanyLogo">Simpan Logo</button>
+                    <small wire:loading wire:target="companyLogoUpload,saveCompanyLogo">Mengunggah logo...</small>
+                    @error('companyLogoUpload')<small class="cp-logo-error" role="alert">{{ $message }}</small>@enderror
+                    <small class="cp-logo-help">JPG, PNG, WEBP · Maks. 5 MB</small>
+                </div>
             </div>
             <div class="cp-company-head-copy">
                 <h1>{{ $companyData['name'] }} <span class="cp-verified-tag">{{ $companyData['verified'] ? 'MITRA TERVERIFIKASI' : $companyData['verification_status'] }}</span></h1>
@@ -73,19 +89,41 @@
 
             <aside class="cp-legal-card">
                 <div class="cp-legal-heading"><div><h2>⬟ Legalitas <span>Bagian B</span></h2><p>MoU Polinela, NIB OSS RBA, NPWP, SK Kemenkumham & PKS</p></div><b>BAAK<br>Polinela</b></div>
-                <div class="cp-legal-summary"><strong>⬟ Legalitas & PKS {{ $companyData['verified'] ? 'Terverifikasi' : 'Perlu Verifikasi' }}</strong><p>Status ditampilkan mengikuti catatan verifikasi perusahaan yang tersimpan di POLAR.</p></div>
+                <div class="cp-legal-summary"><strong>⬟ Dokumen legalitas tersedia</strong><p>Dokumen yang berhasil diunggah langsung dapat dilihat oleh pengguna POLAR dari semua role.</p></div>
                 @forelse($documents as $document)
-                    <div class="cp-legal-document"><div><small>{{ $document['type'] }}</small><strong>{{ $document['number'] ?: 'Nomor dokumen belum diisi' }}</strong>@if($document['valid_until'])<small>Berlaku sampai {{ \Carbon\Carbon::parse($document['valid_until'])->translatedFormat('d M Y') }}</small>@endif</div><b class="{{ in_array(strtoupper($document['status']), ['APPROVED','VALID','VERIFIED','DEMO'], true) ? 'valid' : 'pending' }}">{{ strtoupper($document['status']) }}</b>@if($document['url'])<a href="{{ str_starts_with($document['url'], 'http') ? $document['url'] : asset('storage/'.$document['url']) }}" target="_blank" rel="noopener">↗</a>@endif</div>
+                    <div class="cp-legal-document"><div><small>{{ $document['type'] }}</small><strong>{{ $document['number'] ?: 'Nomor dokumen belum diisi' }}</strong>@if($document['valid_until'])<small>Berlaku sampai {{ \Carbon\Carbon::parse($document['valid_until'])->translatedFormat('d M Y') }}</small>@endif</div><b class="valid">TERSEDIA</b>@if($document['url'])<a href="{{ $document['url'] }}" target="_blank" rel="noopener noreferrer">Lihat PDF ↗</a>@endif</div>
                 @empty
                     <div class="cp-legal-empty">Dokumen legal perusahaan belum tercatat.</div>
                 @endforelse
-                <div class="cp-legal-upload"><label>＋ Unggah Addendum / Pembaruan SK<input type="file" accept="application/pdf" wire:model="legalDocumentUpload"></label><button type="button" class="cp-upload-submit" wire:click="uploadLegalDocument" wire:loading.attr="disabled" wire:target="uploadLegalDocument">Unggah PDF</button><small wire:loading wire:target="uploadLegalDocument">Mengunggah dokumen...</small></div>
-                <div class="cp-legal-footnote">Berkas legalitas ditampilkan dari data dokumen perusahaan. Dokumen baru menunggu verifikasi Admin.</div>
+                @if(session('legal_document_success'))
+                    <div class="cp-legal-upload-success" role="status" aria-live="polite">{{ session('legal_document_success') }}</div>
+                @endif
+                <form class="cp-legal-upload" method="POST" action="{{ route('company.legal-documents.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="cp-legal-upload-title">＋ Tambahkan / Perbarui Dokumen Legalitas</div>
+                    <label class="cp-legal-upload-field">Jenis dokumen
+                        <select name="document_type" required>
+                            <option value="MoU Polinela" @selected(old('document_type', 'Addendum / Pembaruan SK') === 'MoU Polinela')>MoU Polinela</option>
+                            <option value="NIB OSS RBA" @selected(old('document_type') === 'NIB OSS RBA')>NIB OSS RBA</option>
+                            <option value="NPWP" @selected(old('document_type') === 'NPWP')>NPWP</option>
+                            <option value="SK Kemenkumham" @selected(old('document_type') === 'SK Kemenkumham')>SK Kemenkumham</option>
+                            <option value="Perjanjian Kerja Sama (PKS)" @selected(old('document_type') === 'Perjanjian Kerja Sama (PKS)')>Perjanjian Kerja Sama (PKS)</option>
+                            <option value="Addendum / Pembaruan SK" @selected(old('document_type', 'Addendum / Pembaruan SK') === 'Addendum / Pembaruan SK')>Addendum / Pembaruan SK</option>
+                        </select>
+                    </label>
+                    <label class="cp-legal-upload-field">File dokumen (PDF, maksimal 10 MB)
+                        <input type="file" name="document_pdf" accept=".pdf,application/pdf" required>
+                    </label>
+                    @error('document_type')<small class="cp-legal-upload-error" role="alert">{{ $message }}</small>@enderror
+                    @error('document_pdf')<small class="cp-legal-upload-error" role="alert">{{ $message }}</small>@enderror
+                    <div class="cp-legal-upload-actions">
+                        <button type="submit" class="cp-upload-submit">Unggah Dokumen</button>
+                    </div>
+                </form>
+                <div class="cp-legal-footnote">Setiap dokumen yang berhasil diunggah langsung tersedia untuk dilihat oleh mahasiswa, perusahaan lain, dan klien yang masuk ke POLAR. Tidak memerlukan persetujuan Admin.</div>
             </aside>
         </div>
     @elseif($profileTab === 'account')
         @include('livewire.company.profile-account')
-    @else
-        @include('livewire.company.profile-security')
     @endif
 </div>

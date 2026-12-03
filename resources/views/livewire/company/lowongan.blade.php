@@ -18,7 +18,15 @@
             <button type="button" class="{{ $jobTab === 'inactive' ? 'selected' : '' }}" wire:click="setJobTab('inactive')">Nonaktif / Selesai <b>{{ $stats['inactive'] }}</b></button>
             <button type="button" class="{{ $jobTab === 'draft' ? 'selected' : '' }}" wire:click="setJobTab('draft')">Draf <b>{{ $stats['draft'] }}</b></button>
         </div>
-        <div class="cp-showing">Menampilkan lowongan milik <strong>{{ $companyData['name'] }}</strong></div>
+        <div class="cp-showing cp-company-showing">
+            <span class="cp-company-logo {{ !empty($companyData['logo_url']) ? 'has-logo' : '' }}">
+                @if (!empty($companyData['logo_url']))
+                    <img src="{{ $companyData['logo_url'] }}" alt="Logo {{ $companyData['name'] }}" loading="lazy" onerror="this.remove();this.parentElement.classList.add('logo-missing')">
+                @endif
+                <span class="cp-company-logo-fallback"><x-polar-icon name="building-2" size="17" /></span>
+            </span>
+            <span>Menampilkan lowongan milik <strong>{{ $companyData['name'] }}</strong></span>
+        </div>
         <div class="cp-job-filters">
             <label class="cp-filter-search"><x-polar-icon name="search" size="15"/><input type="search" wire:model.live.debounce.350ms="search" placeholder="Cari judul posisi, keahlian (Vue, Figma, IoT), atau kode" aria-label="Cari lowongan"></label>
             <select wire:model.live="jobScheme"><option value="all">Skema: Semua Skema</option>@foreach($schemes as $scheme)<option value="{{ $scheme }}">{{ $scheme }}</option>@endforeach</select>

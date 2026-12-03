@@ -4,42 +4,57 @@
         ['label' => 'BERANDA', 'items' => [
             ['key' => 'dashboard', 'label' => 'Dashboard Statistik', 'icon' => 'grid'],
             ['key' => 'aktivitas-terbaru', 'label' => 'Aktivitas Terbaru', 'icon' => 'activity'],
-            ['key' => 'notifikasi-sistem', 'label' => 'Notifikasi Sistem', 'icon' => 'bell-ring'],
         ]],
         ['label' => 'MANAJEMEN PENGGUNA', 'items' => [
-            ['key' => 'mahasiswa-alumni', 'label' => 'Mahasiswa & Alumni', 'icon' => 'graduation'],
+            ['key' => 'mahasiswa-alumni', 'label' => 'Mahasiswa', 'icon' => 'graduation'],
             ['key' => 'mitra-perusahaan', 'label' => 'Mitra Perusahaan', 'icon' => 'building'],
+            ['key' => 'roles-hak-akses', 'label' => 'Manajemen Akun & Hak Akses', 'icon' => 'shield'],
             ['key' => 'data-administrator', 'label' => 'Data Administrator', 'icon' => 'id-card'],
         ]],
         ['label' => 'MANAJEMEN LOWONGAN', 'items' => [
             ['key' => 'verifikasi-lowongan', 'label' => 'Verifikasi Lowongan', 'icon' => 'file-check'],
         ]],
-        ['label' => 'MODERASI & LAPORAN', 'items' => [
+        ['label' => 'MODERASI & LAYANAN', 'items' => [
+            ['key' => 'moderasi-freelance', 'label' => 'Moderasi Freelance', 'icon' => 'scale'],
+            ['key' => 'freelance-payouts', 'label' => 'Pencairan Freelance', 'icon' => 'wallet'],
             ['key' => 'laporan-komplain', 'label' => 'Laporan & Komplain', 'icon' => 'flag'],
             ['key' => 'customer-service', 'label' => 'Customer Service', 'icon' => 'headset'],
-            ['key' => 'chat-pelapor', 'label' => 'Chat Pelapor', 'icon' => 'message-square'],
         ]],
-        ['label' => 'PENGATURAN', 'items' => [
-            ['key' => 'roles-hak-akses', 'label' => 'Roles & Hak Akses', 'icon' => 'shield'],
-            ['key' => 'keamanan-backup', 'label' => 'Keamanan & Backup', 'icon' => 'lock'],
+        ['label' => 'PEMANTAUAN', 'items' => [
+            ['key' => 'notifikasi-sistem', 'label' => 'Notifikasi Sistem', 'icon' => 'bell'],
         ]],
     ];
 
     $adminName = trim((string) ($adminUser->full_name ?? 'Administrator POLAR'));
-    $unreadSystemNotifications = \Illuminate\Support\Facades\Schema::hasTable('notifications')
-        ? \Illuminate\Support\Facades\DB::table('notifications')->where('is_read', 0)->count()
-        : 0;
-    $pendingAdminJobs = \Illuminate\Support\Facades\Schema::hasTable('job_details')
-        ? \Illuminate\Support\Facades\DB::table('job_details')->whereIn('baak_review_status', ['PENDING', 'SUBMITTED', 'UNDER_REVIEW'])->count()
-        : 0;
-
-    // These three role-specific tables are the authoritative report sources.
-    // issue_reports is intentionally excluded because it can be linked to them.
-    $openReporterCount = 0;
-    foreach (['student_issue_reports', 'company_issue_reports', 'client_support_tickets'] as $reportTable) {
-        if (\Illuminate\Support\Facades\Schema::hasTable($reportTable)) {
-            $openReporterCount += \Illuminate\Support\Facades\DB::table($reportTable)->whereNotIn('status', ['RESOLVED', 'CLOSED', 'DONE'])->count();
+    $pendingAdminJobs = 0;
+    $pendingAdminCompanies = 0;
+    if (\Illuminate\Support\Facades\Schema::hasTable('companies') && \Illuminate\Support\Facades\Schema::hasTable('company_verifications')) {
+        $latestCompanyVerification = \Illuminate\Support\Facades\DB::table('company_verifications')
+            ->selectRaw('id_company, MAX(id_verification) AS latest_id')
+            ->groupBy('id_company');
+        $pendingAdminCompanies = (int) \Illuminate\Support\Facades\DB::table('companies as c')
+            ->leftJoinSub($latestCompanyVerification, 'lv_company', fn ($join) => $join->on('lv_company.id_company', '=', 'c.id_company'))
+            ->leftJoin('company_verifications as cv', 'cv.id_verification', '=', 'lv_company.latest_id')
+            ->where(fn ($query) => $query->whereNull('cv.verification_status')->orWhere('cv.verification_status', 'PENDING'))
+            ->count('c.id_company');
+    }
+    if (\Illuminate\Support\Facades\Schema::hasTable('jobs')) {
+        $pendingQuery = \Illuminate\Support\Facades\DB::table('jobs as j');
+        $pendingStatuses = ['PENDING', 'SUBMITTED', 'UNDER_REVIEW', 'PENDING_VERIFICATION', 'PENDING_REVIEW', 'PENDING_ADMIN', 'IN_REVIEW'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('job_details')
+            && \Illuminate\Support\Facades\Schema::hasColumn('job_details', 'id_job')
+            && \Illuminate\Support\Facades\Schema::hasColumn('job_details', 'baak_review_status')) {
+            $pendingQuery->leftJoin('job_details as d', 'd.id_job', '=', 'j.id_job')
+                ->where(function ($query) use ($pendingStatuses): void {
+                    // Do not let an old default APPROVED detail value hide a
+                    // PENDING_VERIFICATION status stored on the jobs row.
+                    $query->whereIn(\Illuminate\Support\Facades\DB::raw("UPPER(COALESCE(j.status, ''))"), $pendingStatuses)
+                        ->orWhereIn(\Illuminate\Support\Facades\DB::raw("UPPER(COALESCE(NULLIF(TRIM(d.baak_review_status), ''), ''))"), $pendingStatuses);
+                });
+        } else {
+            $pendingQuery->whereIn(\Illuminate\Support\Facades\DB::raw('UPPER(j.status)'), $pendingStatuses);
         }
+        $pendingAdminJobs = (int) $pendingQuery->distinct()->count('j.id_job');
     }
 @endphp
 <aside class="admin-sidebar">
@@ -55,21 +70,25 @@
                 @foreach($group['items'] as $item)
                     @php $active = $activeMenu === $item['key']; @endphp
                     @php
-                        $itemUrl = $item['key'] === 'dashboard'
-                            ? route('admin.dashboard')
-                            : ($item['key'] === 'customer-service' ? route('admin.customer-service') : ($item['key'] === 'chat-pelapor' ? route('admin.chat') : route('admin.module', ['section' => $item['key']])));
+                        $itemUrl = match ($item['key']) {
+                            'dashboard' => route('admin.dashboard'),
+                            'customer-service' => route('admin.customer-service'),
+                            'moderasi-freelance' => route('admin.freelance-disputes'),
+                            'freelance-payouts' => route('admin.payouts'),
+                            'verifikasi-lowongan' => route('admin.job-verification'),
+                            'roles-hak-akses' => route('admin.roles-access'),
+                            default => route('admin.module', ['section' => $item['key']]),
+                        };
                     @endphp
                     <a class="admin-nav-link {{ $active ? 'active' : '' }}" href="{{ $itemUrl }}" wire:navigate>
                         <x-polar-icon :name="$item['icon']" size="20" />
                         <span>{{ $item['label'] }}</span>
                         @if($item['key'] === 'verifikasi-lowongan' && $pendingAdminJobs > 0)
                             <b class="admin-nav-count">{{ $pendingAdminJobs }}</b>
-                        @elseif($item['key'] === 'notifikasi-sistem' && $unreadSystemNotifications > 0)
-                            <b class="admin-nav-count alert">{{ $unreadSystemNotifications }}</b>
+                        @elseif($item['key'] === 'mitra-perusahaan' && $pendingAdminCompanies > 0)
+                            <b class="admin-nav-count">{{ $pendingAdminCompanies }}</b>
                         @elseif($item['key'] === 'customer-service')
                             <livewire:admin.customer-service-badge :key="'admin-customer-service-badge'" />
-                        @elseif($item['key'] === 'chat-pelapor' && $openReporterCount > 0)
-                            <b class="admin-nav-count">{{ $openReporterCount }}</b>
                         @endif
                     </a>
                 @endforeach

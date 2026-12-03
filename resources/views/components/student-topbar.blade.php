@@ -6,6 +6,9 @@
             ->where('email', config('polar.demo_student_email', 'demo.student@polar.test'))
             ->where('role', 'STUDENT')->value('id_user');
     }
+    $topbarProfilePhotoUrl = $topbarUserId
+        ? \App\Support\StakeholderAvatar::urlForUser($topbarUserId, 'STUDENT')
+        : null;
     $topbarUnreadNotifications = 0;
     if ($topbarUserId && \Illuminate\Support\Facades\Schema::hasTable('notifications')
         && \Illuminate\Support\Facades\Schema::hasColumn('notifications', 'id_user')
@@ -32,6 +35,57 @@
             <x-polar-icon name="bell"/>
             @if($topbarUnreadNotifications > 0)<span class="notification-count">{{ $topbarUnreadNotifications > 99 ? '99+' : $topbarUnreadNotifications }}</span>@endif
         </a>
-        <a class="topbar-user" href="{{ route('student.account') }}" wire:navigate aria-label="Menu akun"><x-polar-icon name="user"/></a>
+        <a class="topbar-user" href="{{ route('student.account') }}" wire:navigate aria-label="Menu akun" title="Profil akun" style="overflow:hidden;">
+            @if(filled($topbarProfilePhotoUrl))
+                <img
+                    data-student-header-avatar
+                    src="{{ $topbarProfilePhotoUrl }}"
+                    alt=""
+                    style="width:100%;height:100%;object-fit:cover;border-radius:50%;"
+                    onerror="this.remove(); const fallback=this.parentElement.querySelector('[data-student-header-fallback]'); if (fallback) fallback.hidden=false;"
+                >
+                <span data-student-header-fallback hidden><x-polar-icon name="user"/></span>
+            @else
+                <span data-student-header-fallback><x-polar-icon name="user"/></span>
+            @endif
+        </a>
     </div>
 </header>
+
+<script>
+(function () {
+    if (window.__polarStudentHeaderPhotoListener) return;
+    window.__polarStudentHeaderPhotoListener = true;
+
+    window.addEventListener('student-profile-photo-updated', function (event) {
+        const accountLink = document.querySelector('.topbar-user');
+        if (!accountLink) return;
+
+        const fallback = accountLink.querySelector('[data-student-header-fallback]');
+        const currentImage = accountLink.querySelector('[data-student-header-avatar]');
+        const photoUrl = event.detail && event.detail.photoUrl;
+
+        if (currentImage) currentImage.remove();
+        if (!photoUrl) {
+            if (fallback) fallback.hidden = false;
+            return;
+        }
+
+        const image = document.createElement('img');
+        image.dataset.studentHeaderAvatar = '';
+        image.alt = '';
+        image.style.width = '100%';
+        image.style.height = '100%';
+        image.style.objectFit = 'cover';
+        image.style.borderRadius = '50%';
+        image.addEventListener('error', function () {
+            image.remove();
+            if (fallback) fallback.hidden = false;
+        }, { once: true });
+
+        accountLink.insertBefore(image, fallback || null);
+        if (fallback) fallback.hidden = true;
+        image.src = photoUrl;
+    });
+})();
+</script>

@@ -5,6 +5,7 @@ namespace App\Livewire\Client\Concerns;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use App\Support\ClientProfilePhoto;
 
 trait ResolvesClient
 {
@@ -58,11 +59,12 @@ trait ResolvesClient
             'phone' => (string) ($client->phone ?: $client->user_phone ?: ''),
             'email' => (string) ($client->email ?? ''),
             'photo' => $client->profile_photo,
+            'photo_url' => ClientProfilePhoto::url($client->profile_photo, $client->id_client),
             'escrow_amount' => $escrowAmount,
         ];
     }
 
-    protected function clientNotification(int $userId, string $title, string $message, string $type = 'SYSTEM'): void
+    protected function clientNotification(int $userId, string $title, string $message, string $type = 'SYSTEM', ?string $actionUrl = null): void
     {
         if (! Schema::hasTable('notifications')) return;
 
@@ -72,6 +74,7 @@ trait ResolvesClient
             'title' => $title,
             'message' => $message,
             'type' => $type,
+            'action_url' => $actionUrl,
             'is_read' => 0,
             'read_at' => null,
             'created_at' => now(),

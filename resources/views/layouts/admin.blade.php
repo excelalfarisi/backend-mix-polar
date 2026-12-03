@@ -9,14 +9,13 @@
     <link rel="stylesheet" href="{{ asset('css/polar-student-overflow-fix.css') }}?v=20261125-1">
     <link rel="stylesheet" href="{{ asset('css/polar-job-verification.css') }}?v=20261125-26">
     <link rel="stylesheet" href="{{ asset('css/polar-issue-reports.css') }}?v=20261125-1">
-    <link rel="stylesheet" href="{{ asset('css/polar-reporter-chat.css') }}?v=20261125-chat-1">
-    <link rel="stylesheet" href="{{ asset('css/polar-roles-access.css') }}?v=20261125-roles-access">
-    <link rel="stylesheet" href="{{ asset('css/polar-security-backup.css') }}?v=20261125-security-backup-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-roles-access.css') }}?v=20261201-role-account-management-2">
     <link rel="stylesheet" href="{{ asset('css/polar-responsive.css') }}?v=20261125-responsive-1">
     <link rel="stylesheet" href="{{ asset('css/polar-compact-navigation.css') }}?v=20261125-compact-nav-1">
     <link rel="stylesheet" href="{{ asset('css/polar-message-inbox.css') }}?v=20261125-inbox-flow-1">
     @livewireStyles
 <link rel="stylesheet" href="{{ asset('css/polar-sidebar-logout-style.css') }}?v=20261125-logout-style-1">
+    <link rel="stylesheet" href="{{ asset('css/polar-admin-refresh.css') }}?v=20261201-admin-refresh-2">
 </head>
 <body class="admin-body">
     <div class="admin-shell">
@@ -47,5 +46,6 @@
         });
     </script>
 <script src="{{ asset('js/polar-compact-navigation.js') }}" defer></script>
+    <script src="{{ asset('js/polar-validation-focus.js') }}?v=20261126-id-validation-focus-1" defer></script>
 </body>
 </html>

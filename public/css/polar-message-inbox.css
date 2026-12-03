@@ -126,3 +126,35 @@
  .admin-messenger-compose{width:38px;height:38px;gap:0;padding:0;font-size:0}.admin-messenger-compose span{font-size:23px}
  .admin-messenger-send span{display:none}.admin-messenger-send{width:40px;padding:0}
 }
+
+
+/* Stakeholder profile photos in the admin conversation inbox and message thread. */
+.admin-messenger-avatar,
+.admin-messenger-message-avatar {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+.admin-messenger-avatar img,
+.admin-messenger-message-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    border-radius: inherit;
+}
+.admin-messenger-avatar > span[hidden],
+.admin-messenger-message-avatar > span[hidden] {
+    display: none !important;
+}
+
+/* Clickable profile avatars beside separate inbox/chat actions. */
+.messages-db-shell .conversation-item{display:flex;align-items:center}
+.messages-db-shell .conversation-open{min-width:0;flex:1 1 auto;display:flex;align-items:center;gap:10px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.messages-db-shell .conversation-open .conversation-copy{min-width:0;flex:1}
+.messages-db-shell .conversation-avatar,.messages-db-shell .chat-avatar,.messages-db-shell .message-mini-avatar,.new-contact-result-avatar{flex-shrink:0;text-decoration:none}
+.new-contact-result-open{min-width:0;flex:1 1 auto;display:flex;align-items:center;gap:11px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.new-contact-result-open .new-contact-result-copy{min-width:0;flex:1}
+.profile-name-link{color:inherit;text-decoration:none}
+.profile-name-link:hover{text-decoration:underline;color:#087d78}

@@ -234,6 +234,10 @@ button,a { -webkit-tap-highlight-color: transparent; }
 .ps-register-help:first-letter { color: #256c91; }
 .ps-register-form > .ps-register-help { margin: 7px 0 18px; }
 .ps-terms { margin: 22px 0 21px !important; align-items: flex-start; color: #4e5862; font-size: 12px; line-height: 1.5; }
+/* Keep the consent checkbox visually separated from its text. */
+.ps-register-form > label.ps-terms { display: flex; width: 100%; align-items: flex-start; gap: 14px; }
+.ps-terms > span:first-of-type { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 1px; }
+.ps-terms > span:last-child { display: block; flex: 1 1 auto; min-width: 0; }
 .ps-terms a { color: #2a6b93; font-weight: 680; text-decoration: underline; text-underline-offset: 2px; }
 .ps-register-bottom { margin: 23px 0 13px; padding-top: 22px; border-top: 1px solid #e4ecf4; text-align: center; color: #4f5964; font-size: 12px; }
 .ps-register-bottom a { margin-left: 5px; color: #2b6f99; font-weight: 750; text-decoration: none; }

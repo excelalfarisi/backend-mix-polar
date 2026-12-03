@@ -98,7 +98,7 @@
 .client-messages-page .client-error{font-size:10px}
 .client-workspace:has(.client-messages-page) .client-footer{display:none}
 @media(max-width:950px){.client-chat-layout{grid-template-columns:minmax(290px,38%) minmax(0,1fr)}.client-chat-list-head{padding:16px}.client-chat-title-wrap h1{font-size:19px}.client-chat-category-tabs{gap:5px}.client-chat-category-tabs button{font-size:10px;padding:9px 10px}.client-chat-security-bar{padding:0 15px}.client-chat-security-bar small{display:none}}
-@media(max-width:700px){.client-content:has(.client-messages-page){padding:10px}.client-messages-page{height:calc(100vh - 78px);min-height:560px}.client-chat-layout{grid-template-columns:1fr}.client-chat-list{display:flex}.client-chat-layout.has-selection .client-chat-list{display:none}.client-chat-thread{display:none}.client-chat-layout.has-selection .client-chat-thread{display:flex}.client-chat-thread-head{min-height:76px;padding:10px}.client-chat-back{display:grid;transform:rotate(180deg)}.client-chat-avatar-large{width:44px;height:44px;flex-basis:44px}.client-chat-partner-heading>strong{font-size:14px}.client-chat-partner-heading>span{font-size:9px}.client-chat-thread-tools button{width:30px;height:30px}.client-chat-security-bar{height:auto;min-height:40px;padding:8px 12px}.client-chat-security-bar>span{font-size:10px}.client-chat-messages{padding:12px;gap:14px}.client-chat-message-row{max-width:96%}.client-chat-message-avatar{width:35px;height:35px;flex-basis:35px;border-radius:10px}.client-message-bubble p{font-size:12px}.client-chat-compose{padding:9px}.client-chat-send-button{min-width:74px;padding:0 10px}.client-chat-send-button>span{font-size:10px}}
+@media(max-width:700px){.client-content:has(.client-messages-page){padding:10px}.client-messages-page{height:calc(100vh - 78px);min-height:560px}.client-chat-layout{grid-template-columns:1fr}.client-chat-list{display:flex}.client-chat-layout.has-selection .client-chat-list{display:none}.client-chat-thread{display:none}.client-chat-layout.has-selection .client-chat-thread{display:flex}.client-chat-thread-head{min-height:76px;padding:10px}.client-chat-back{display:grid;transform:none}.client-chat-avatar-large{width:44px;height:44px;flex-basis:44px}.client-chat-partner-heading>strong{font-size:14px}.client-chat-partner-heading>span{font-size:9px}.client-chat-thread-tools button{width:30px;height:30px}.client-chat-security-bar{height:auto;min-height:40px;padding:8px 12px}.client-chat-security-bar>span{font-size:10px}.client-chat-messages{padding:12px;gap:14px}.client-chat-message-row{max-width:96%}.client-chat-message-avatar{width:35px;height:35px;flex-basis:35px;border-radius:10px}.client-message-bubble p{font-size:12px}.client-chat-compose{padding:9px}.client-chat-send-button{min-width:74px;padding:0 10px}.client-chat-send-button>span{font-size:10px}}
 
 /* Searchable cross-role contact picker (Client / Company / Student) */
 .new-contact-search-label{display:grid;gap:6px;font-size:10px;font-weight:800;color:#526176}
@@ -114,3 +114,69 @@
 .new-contact-result-copy small{font-size:9px;color:#52677f}
 .new-contact-result-copy em{font-size:9px;color:#8995a5;font-style:normal;overflow-wrap:anywhere}
 .new-contact-empty{padding:20px 12px;text-align:center;border:1px dashed #d5dfed;border-radius:9px;color:#78869a;font-size:10px;background:#f9fbff}
+
+/* Client account photo avatar */
+.client-avatar{overflow:hidden;position:relative}.client-avatar img{width:100%;height:100%;display:block;object-fit:cover}.client-avatar>span[hidden]{display:none!important}.client-user{overflow:hidden}.client-user img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.client-user img[hidden]{display:none}.client-user img:not([hidden])+span{display:none}
+
+.client-chat-avatar{overflow:hidden;position:relative}.client-chat-avatar img{width:100%;height:100%;object-fit:cover;display:block}.client-chat-avatar>span[hidden]{display:none!important}.client-chat-message-avatar{overflow:hidden}.client-chat-message-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+
+
+/* Client chat profile images: the sender's own photo and the partner's photo. */
+.client-messages-page .client-chat-avatar,
+.client-messages-page .client-chat-message-avatar,
+.client-messages-page .new-contact-result-avatar {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+
+.client-messages-page .client-chat-avatar img,
+.client-messages-page .client-chat-message-avatar img,
+.client-messages-page .new-contact-result-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.client-messages-page .client-chat-avatar > span[hidden],
+.client-messages-page .client-chat-message-avatar > span[hidden],
+.client-messages-page .new-contact-result-avatar > span[hidden] {
+    display: none !important;
+}
+
+/* POLAR brand identity update — logo resmi dari pemilik proyek */
+.brand-mark,
+.company-brand-mark,
+.client-brand-mark,
+.admin-brand-mark,
+.ps-brand-mark,
+.pco-brand-mark,
+.pa-brand-mark,
+.plc-brand-mark,
+.pl-brand-mark {
+    background-color: #f5f9fc !important;
+    background-image: url("../images/polar-brand-logo.jpeg") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: cover !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+}
+.brand-mark svg,
+.company-brand-mark svg,
+.client-brand-mark svg,
+.admin-brand-mark svg,
+.ps-brand-mark svg,
+.pco-brand-mark svg,
+.pa-brand-mark svg,
+.plc-brand-mark svg,
+.pl-brand-mark svg {
+    display: none !important;
+}

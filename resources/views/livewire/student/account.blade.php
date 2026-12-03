@@ -222,8 +222,9 @@
                             <div class="between small-text muted"><span>Deadline: {{ $order['deadline'] ? \Illuminate\Support\Carbon::parse($order['deadline'])->format('d M Y') : 'Belum ditentukan' }}</span><span>Dibuat: {{ $order['created_at'] ? \Illuminate\Support\Carbon::parse($order['created_at'])->format('d M Y') : '—' }}</span></div>
                             <div class="order-actions">
                                 <small>{{ $order['order_code'] }}</small>
-                                @if($order['status'] === 'REQUESTED' && empty($order['is_buyer']))
-                                    <a class="button button-primary button-small" href="{{ route('student.job-offers') }}" wire:navigate>Tinjau Permintaan</a>
+                                <button type="button" class="button button-soft button-small" wire:click="openMarketplaceOrderChat({{ $order['marketplace_order_id'] }})" wire:loading.attr="disabled" wire:target="openMarketplaceOrderChat({{ $order['marketplace_order_id'] }})">✉ Chat {{ !empty($order['is_buyer']) ? 'Penyedia Jasa' : 'Pemesan' }}</button>
+                                @if(in_array($order['status'], ['REQUESTED', 'NEGOTIATING', 'AGREEMENT_LOCKED'], true) && empty($order['is_buyer']))
+                                    <a class="button button-primary button-small" href="{{ route('student.freelance', ['tab' => 'orders']) }}" wire:navigate>Buka Negosiasi</a>
                                 @else
                                     <a class="button button-soft button-small" href="{{ route('student.freelance', ['tab' => 'orders']) }}" wire:navigate>Detail Pesanan</a>
                                 @endif
@@ -244,7 +245,11 @@
                                 <div class="feature-info-box">Pesanan menunggu konfirmasi dan/atau pembayaran sesuai proses klien. Status pembayaran: {{ $order['payment_status'] ?: 'Belum tercatat' }}.</div>
                             @endif
                             <div class="between small-text muted"><span>Deadline: {{ $order['deadline'] ? \Illuminate\Support\Carbon::parse($order['deadline'])->format('d M Y') : 'Belum ditentukan' }}</span><span>Dibuat: {{ $order['created_at'] ? \Illuminate\Support\Carbon::parse($order['created_at'])->format('d M Y') : '—' }}</span></div>
-                            <div class="order-actions"><small>Order #{{ $order['id_order'] }}</small>@if(Route::has('student.project-detail'))<a class="button button-soft button-small" href="{{ route('student.project-detail', ['order' => $order['id_order']]) }}" wire:navigate>Detail Proyek</a>@endif</div>
+                            <div class="order-actions">
+                                <small>Order #{{ $order['id_order'] }}</small>
+                                <button type="button" class="button button-soft button-small" wire:click="openLegacyOrderChat({{ $order['id_order'] }})" wire:loading.attr="disabled" wire:target="openLegacyOrderChat({{ $order['id_order'] }})">✉ Chat Klien</button>
+                                @if(Route::has('student.project-detail'))<a class="button button-soft button-small" href="{{ route('student.project-detail', ['order' => $order['id_order']]) }}" wire:navigate>Detail Proyek</a>@endif
+                            </div>
                         @endif
                     </article>
                 @empty
@@ -337,11 +342,10 @@
             <section class="panel-card personal-card"><div class="between"><h2>♙ Informasi Pribadi</h2><span class="pill pill-teal">SIAKAD Aktif</span></div><div class="personal-identity"><span class="initial-avatar">{{ collect(explode(' ', trim($fullName)))->filter()->take(2)->map(fn($part) => mb_substr($part, 0, 1))->implode('') ?: 'M' }}</span><span><strong>{{ $fullName ?: 'Mahasiswa' }}</strong><small>NPM: {{ $studentNumber ?: 'Belum tersedia' }}</small><b>{{ $programStudy ?: 'Mahasiswa POLAR' }}</b></span></div><dl class="profile-data"><div><dt>Institusi</dt><dd>{{ $institution ?: 'Belum tersedia' }}</dd></div><div><dt>Status Akademik</dt><dd>{{ $academicStatus ?: 'Belum tersedia' }}</dd></div><div><dt>Semester</dt><dd>{{ $semesterLabel ?: 'Belum tersedia' }}</dd></div><div><dt>Email Kampus</dt><dd>{{ $campusEmail ?: 'Belum tersedia' }}</dd></div><div><dt>No. WhatsApp</dt><dd>{{ $whatsappNumber ?: 'Belum diisi' }}</dd></div></dl><button class="button button-soft button-small button-wide" wire:click="setTab('profile')">↻ Sinkronisasi Ulang SiAkad Polinela</button></section>
             <section class="panel-card wallet-panel">
                 <div class="between"><h2>♧ M-Banking &amp; E-Wallet</h2><span class="pill pill-teal">{{ count($walletAccounts) }} Terdaftar</span></div>
-                <p class="muted small-text">Daftarkan rekening atau nomor e-wallet untuk proses verifikasi pencairan. Data nomor lengkap disimpan terenkripsi.</p>
+                <p class="muted small-text">Daftarkan rekening atau e-wallet tujuan pencairan. Rekening langsung aktif setelah disimpan dan nomor lengkap tetap disimpan terenkripsi.</p>
                 <div class="wallet-tabs">
                     <button type="button" class="{{ $walletTab === 'accounts' ? 'active' : '' }}" wire:click="setWalletTab('accounts')">Daftar Rekening</button>
                     <button type="button" class="{{ $walletTab === 'add' ? 'active' : '' }}" wire:click="openPayoutForm('BANK')">+ Tambah</button>
-                    <button type="button" class="{{ $walletTab === 'verification' ? 'active' : '' }}" wire:click="setWalletTab('verification')">Status Verifikasi</button>
                 </div>
 
                 @if($payoutFormOpen)
@@ -377,38 +381,34 @@
                                 @error('payoutProof')<em class="feature-field-error">{{ $message }}</em>@enderror
                             </label>
                         </div>
-                        <div class="feature-info-box" style="margin-top:12px">Data baru berstatus Menunggu Verifikasi. Rekening akan diverifikasi Admin POLAR. Setelah pemesan menyetujui hasil proyek, pencairan masuk antrean admin; transfer aktual dicatat setelah dikirim ke rekening.</div>
-                        <div class="feature-form-footer"><button type="button" class="button button-soft" wire:click="closePayoutForm">Batal</button><button type="submit" class="button button-primary" wire:loading.attr="disabled" wire:target="savePayoutAccount">Simpan untuk Verifikasi</button></div>
+                        <div class="feature-info-box" style="margin-top:12px">Rekening langsung aktif dan menjadi rekening utama setelah disimpan. Pencairan tetap mengikuti penyelesaian pesanan dan konfirmasi pembayaran; transfer aktual dicatat admin setelah dana benar-benar dikirim.</div>
+                        <div class="feature-form-footer"><button type="button" class="button button-soft" wire:click="closePayoutForm">Batal</button><button type="submit" class="button button-primary" wire:loading.attr="disabled" wire:target="savePayoutAccount">Simpan Rekening</button></div>
                     </form>
-                @elseif($walletTab === 'verification')
-                    @forelse($walletAccounts as $account)
-                        <article class="payout-account-card">
-                            <div class="payout-row"><strong>{{ $account['provider_name'] }} · {{ $account['account_type'] === 'BANK' ? 'Bank' : 'E-Wallet' }}</strong><span class="payout-status {{ $account['verification_status'] === 'VERIFIED' ? 'verified' : ($account['verification_status'] === 'REJECTED' ? 'rejected' : '') }}">{{ $account['verification_status'] === 'VERIFIED' ? 'Terverifikasi' : ($account['verification_status'] === 'REJECTED' ? 'Ditolak' : 'Menunggu Verifikasi') }}</span></div>
-                            <small>{{ $account['account_holder'] }} · {{ $account['masked_account'] }}</small>
-                            @if($account['review_note'])<small>Catatan: {{ $account['review_note'] }}</small>@endif
-                        </article>
-                    @empty
-                        <div class="account-empty">Belum ada rekening atau e-wallet yang didaftarkan.</div>
-                    @endforelse
                 @else
                     @forelse($walletAccounts as $account)
                         <article class="payout-account-card">
-                            <div class="payout-row"><strong>{{ $account['provider_name'] }}</strong><span class="payout-status {{ $account['verification_status'] === 'VERIFIED' ? 'verified' : ($account['verification_status'] === 'REJECTED' ? 'rejected' : '') }}">{{ $account['verification_status'] === 'VERIFIED' ? 'Terverifikasi' : ($account['verification_status'] === 'REJECTED' ? 'Ditolak' : 'Menunggu Verifikasi') }}</span></div>
+                            <div class="payout-row"><strong>{{ $account['provider_name'] }}</strong><span class="payout-status {{ $account['verification_status'] === 'VERIFIED' ? 'verified' : 'rejected' }}">{{ $account['verification_status'] === 'VERIFIED' ? 'Aktif' : 'Tidak Aktif · Daftarkan Ulang' }}</span></div>
                             <div class="payout-account-mask">{{ $account['masked_account'] }}</div>
                             <small>{{ $account['account_type'] === 'BANK' ? 'Rekening Bank' : 'E-Wallet' }} · a.n. {{ $account['account_holder'] }}</small>
                             <div class="payout-row">
                                 @if($account['proof_path'])<button type="button" class="button button-soft button-small" wire:click="downloadPayoutProof({{ $account['id_payout_account'] }})">Unduh Bukti</button>@endif
-                                @if(!$account['is_primary'] && in_array($account['verification_status'], ['PENDING_VERIFICATION', 'REJECTED'], true))<button type="button" class="button button-danger button-small" wire:click="deletePayoutAccount({{ $account['id_payout_account'] }})" wire:confirm="Hapus data rekening ini?">Hapus</button>@endif
+                                @if($account['verification_status'] === 'VERIFIED' && !$account['is_primary'])<button type="button" class="button button-soft button-small" wire:click="makePrimaryPayoutAccount({{ $account['id_payout_account'] }})">Jadikan Utama</button>@endif
+                                @if(!$account['is_primary'])<button type="button" class="button button-danger button-small" wire:click="deletePayoutAccount({{ $account['id_payout_account'] }})" wire:confirm="Hapus data rekening ini?">Hapus</button>@endif
                                 @if($account['is_primary'])<span class="pill pill-teal">Rekening Utama</span>@endif
                             </div>
                         </article>
                     @empty
-                        <div class="account-empty">Belum ada rekening atau e-wallet. Tambahkan rekening pencairan untuk diajukan ke verifikasi admin.</div>
+                        <div class="account-empty">Belum ada rekening atau e-wallet. Tambahkan rekening pencairan; rekening akan langsung aktif.</div>
                     @endforelse
                     <button type="button" class="button button-primary button-small button-wide" wire:click="openPayoutForm('BANK')">+ Tambah Rekening / E-Wallet Baru</button>
                 @endif
             </section>
-            <section class="panel-card portfolio-mini"><div class="between"><h2>▣ Portofolio Terbit</h2><span class="pill pill-teal">{{ $publishedPortfolioCount }} Proyek Terbit</span></div><div class="score-card"><small>Portofolio Menunggu Kurasi</small><strong>{{ $pendingPortfolioCount }}</strong><b>Menunggu verifikasi dosen pembimbing</b></div><button class="button button-primary button-small button-wide" wire:click="setTab('portfolio')">+ Tambah Portofolio Baru</button><div class="button-group"><button class="button button-soft button-small" wire:click="setTab('portfolio')">Lihat Portofolio</button><button class="button button-soft button-small" wire:click="setTab('portfolio')">Edit Karya</button></div></section>
+            <section class="panel-card portfolio-mini">
+                <div class="between"><h2>▣ Portofolio Saya</h2><span class="pill pill-teal">{{ count($portfolios) }} Total Karya</span></div>
+                <div class="score-card"><small>Total karya terdaftar</small><strong>{{ count($portfolios) }}</strong><b>{{ $publishedPortfolioCount }} terbit publik · {{ $pendingPortfolioCount }} draft</b></div>
+                <p class="muted small-text">{{ $pendingPortfolioCount > 0 ? 'Masih ada karya yang belum diterbitkan ke publik.' : ($publishedPortfolioCount > 0 ? 'Semua karya sudah diterbitkan dan dapat dilihat publik.' : 'Kamu belum memiliki portofolio. Tambahkan karya pertamamu.') }}</p>
+                <button class="button button-primary button-small button-wide" wire:click="setTab('portfolio')">+ Kelola Portofolio</button>
+            </section>
         </aside>
     </div>
     @elseif($activeTab === 'saved')
@@ -450,8 +450,47 @@
             </div>
         </section>
     @elseif($activeTab === 'profile')
+        <style id="account-freelance-reputation-responsive">@media(max-width:760px){.profile-settings-main .profile-edit-card .section-heading{align-items:flex-start;flex-wrap:wrap}.profile-settings-main .profile-edit-card [style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.profile-settings-main .profile-edit-card [style*="1fr 1fr"]{grid-template-columns:1fr!important}}</style>
         <div class="profile-settings-grid">
             <div class="profile-settings-main">
+                <section class="panel-card profile-edit-card">
+                    <div class="section-heading"><div class="profile-section-title"><span class="profile-icon-box">★</span><div><h2>Skor Reputasi Freelance</h2><p class="muted">Statistik berasal dari transaksi marketplace dan ulasan pemesan yang sudah terverifikasi.</p></div></div><a class="button button-soft button-small" href="{{ $publicFreelancerProfileUrl ?: '#' }}" target="_blank" @if(!$publicFreelancerProfileUrl) aria-disabled="true" @endif>Lihat Profil Publik ↗</a></div>
+                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px">
+                        <div class="feature-info-box"><small>SKOR (0–100)</small><strong style="display:block;font-size:24px;color:#102b45">{{ number_format($freelanceReputation['score'],0) }}</strong></div>
+                        <div class="feature-info-box"><small>PROYEK SELESAI</small><strong style="display:block;font-size:24px;color:#102b45">{{ $freelanceReputation['completed'] }}</strong></div>
+                        <div class="feature-info-box"><small>RATING</small><strong style="display:block;font-size:24px;color:#102b45">{{ $freelanceReputation['rating'] > 0 ? number_format($freelanceReputation['rating'],1).' ★' : '—' }}</strong></div>
+                        <div class="feature-info-box"><small>ULASAN</small><strong style="display:block;font-size:24px;color:#102b45">{{ $freelanceReputation['reviews'] }}</strong></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px">
+                        <div><strong class="small-text">Riwayat proyek selesai</strong>
+                            @forelse($freelanceRecentProjects as $project)
+                                <div style="padding:10px 0;border-bottom:1px solid #e9eef5"><b style="font-size:12px">{{ $project['service_title'] }}</b><small style="display:block;color:#718096">{{ $project['order_code'] }} · Rp {{ number_format((float)$project['amount'],0,',','.') }}</small></div>
+                            @empty <p class="muted small-text">Belum ada proyek marketplace yang selesai.</p> @endforelse
+                        </div>
+                        <div><strong class="small-text">Rating &amp; komentar terbaru</strong>
+                            @forelse($freelanceRecentReviews as $review)
+                                <div style="padding:10px 0;border-bottom:1px solid #e9eef5"><b style="font-size:12px">{{ $review['full_name'] ?: 'Pengguna POLAR' }} · {{ str_repeat('★',(int)$review['rating']) }}</b><small style="display:block;color:#718096">{{ $review['service_title'] ?: 'Proyek freelance' }}</small><p class="small-text" style="margin:4px 0">{{ $review['comment'] ?: 'Tidak ada komentar tertulis.' }}</p></div>
+                            @empty <p class="muted small-text">Belum ada ulasan terverifikasi.</p> @endforelse
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel-card profile-edit-card">
+                    <div class="section-heading">
+                        <div class="profile-section-title"><span class="profile-icon-box profile-icon-teal">◎</span><div><h2>Foto Profil Publik</h2><p class="muted">Foto ini akan terlihat oleh mahasiswa, klien, dan perusahaan pada profil Freelance kamu.</p></div></div>
+                    </div>
+                    <form wire:submit="uploadProfilePhoto" class="profile-edit-form">
+                        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+                            <div wire:key="student-account-photo-{{ md5($profilePhotoUrl) }}" style="width:76px;height:76px;border-radius:50%;overflow:hidden;background:#d8fbf4;color:#007d71;display:grid;place-items:center;font-size:24px;font-weight:800">
+                                @php($accountPhotoInitials = collect(explode(' ', trim($fullName)))->filter()->take(2)->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('') ?: 'M')
+                                @if($profilePhotoUrl)<img src="{{ $profilePhotoUrl }}" alt="" loading="eager" fetchpriority="high" decoding="async" style="width:100%;height:100%;object-fit:cover" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $accountPhotoInitials }}</span>@else{{ $accountPhotoInitials }}@endif
+                            </div>
+                            <label class="profile-field" style="flex:1;min-width:220px"><span>Pilih foto profil</span><input type="file" wire:model="profilePhotoUpload" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG, WEBP · Maksimal 4 MB.</small>@error('profilePhotoUpload')<em class="profile-error">{{ $message }}</em>@enderror</label>
+                            <button type="submit" class="button button-primary" wire:loading.attr="disabled" wire:target="uploadProfilePhoto">Simpan Foto Profil</button>
+                        </div>
+                    </form>
+                </section>
+
                 <section class="panel-card profile-edit-card">
                     <div class="section-heading">
                         <div class="profile-section-title"><span class="profile-icon-box">▧</span><div><h2>Edit Informasi &amp; Identitas Mahasiswa</h2><p class="muted">Kelola data kontak aktif untuk komunikasi proyek industri &amp; verifikasi kampus BAAK</p></div></div>
@@ -475,8 +514,30 @@
                     @endif
                 </section>
 
+                <section class="panel-card profile-edit-card cv-management-card">
+                    <div class="section-heading">
+                        <div class="profile-section-title"><span class="profile-icon-box profile-icon-teal">▤</span><div><h2>Curriculum Vitae (CV)</h2><p class="muted">Unggah CV agar otomatis dilampirkan ketika kamu mengirim lamaran kerja.</p></div></div>
+                        @if($cvAvailable)<span class="pill pill-teal">{{ $cvStatus }}</span>@else<span class="pill pill-orange">Belum tersedia</span>@endif
+                    </div>
+                    @if($cvAvailable)
+                        <div class="feature-info-box" style="margin:12px 0"><strong>CV tersimpan:</strong> {{ $cvFileName ?: 'Berkas CV mahasiswa' }}<br><small>{{ $cvStatus }} · PDF, DOC, atau DOCX</small></div>
+                        <div class="button-group" style="margin-bottom:14px"><a class="button button-soft button-small" href="{{ route('student.cv.download') }}">Lihat / Unduh CV</a></div>
+                    @else
+                        <p class="muted small-text" style="margin:12px 0">Belum ada CV yang terhubung ke akun ini. Tambahkan CV untuk mengaktifkan pengiriman lamaran.</p>
+                    @endif
+                    <form wire:submit="uploadCv" class="profile-edit-form">
+                        <label class="profile-field"><span>{{ $cvAvailable ? 'Ganti berkas CV' : 'Pilih berkas CV' }} <b>*</b></span>
+                            <input type="file" wire:model="cvUpload" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                            <small>Format PDF, DOC, DOCX. Ukuran maksimal 10 MB. CV akan langsung dapat digunakan untuk melamar setelah tersimpan.</small>
+                            @if($cvUpload)<small class="field-status">Dipilih: {{ $cvUpload->getClientOriginalName() }}</small>@endif
+                            @error('cvUpload')<em class="profile-error">{{ $message }}</em>@enderror
+                        </label>
+                        <div class="profile-form-actions"><span class="muted small-text">Berkas disimpan privat dan hanya tersedia untuk akun berwenang.</span><button type="submit" class="button button-primary" wire:loading.attr="disabled" wire:target="uploadCv"><span wire:loading.remove wire:target="uploadCv">{{ $cvAvailable ? 'Perbarui CV' : 'Unggah CV' }}</span><span wire:loading wire:target="uploadCv">Menyimpan CV...</span></button></div>
+                    </form>
+                </section>
+
                 <section class="panel-card profile-portfolio-preview">
-                    <div class="section-heading"><div class="profile-section-title"><span class="profile-icon-box profile-icon-teal">▧</span><div><h2>Pengaturan &amp; Kelola Portofolio Pribadi</h2><p class="muted">Kurasi proyek terbaik untuk ditampilkan kepada calon mitra industri dan dosen penguji</p></div></div><button class="button button-primary button-small" wire:click="setTab('portfolio')">+ Kelola Portofolio</button></div>
+                    <div class="section-heading"><div class="profile-section-title"><span class="profile-icon-box profile-icon-teal">▧</span><div><h2>Pengaturan &amp; Kelola Portofolio Pribadi</h2><p class="muted">Publikasikan karya terbaik agar dapat dilihat calon mitra industri dan klien</p></div></div><button class="button button-primary button-small" wire:click="setTab('portfolio')">+ Kelola Portofolio</button></div>
                     @if(count($portfolios))
                         <div class="profile-portfolio-list">
                             @foreach(array_slice($portfolios, 0, 3) as $portfolio)
@@ -508,7 +569,12 @@
                     <dl class="profile-data"><div><dt>Institusi</dt><dd>{{ $institution }}</dd></div><div><dt>Status Akademik</dt><dd>{{ $academicStatus }}</dd></div><div><dt>Semester</dt><dd>{{ $semesterLabel ?: 'Belum tersedia' }}</dd></div><div><dt>Email Kampus</dt><dd>{{ $campusEmail ?: 'Belum tersedia' }}</dd></div><div><dt>No. WhatsApp</dt><dd>{{ $whatsappNumber ?: 'Belum diisi' }}</dd></div><div><dt>Domisili</dt><dd>{{ $domicile ?: 'Belum diisi' }}</dd></div>@if($advisorName)<div><dt>Dosen PA</dt><dd>{{ $advisorName }}</dd></div>@endif</dl>
                     <button class="button button-soft button-small button-wide" wire:click="refreshAcademicData">↻ Muat Ulang Data Akademik</button>
                 </section>
-                <section class="panel-card portfolio-mini"><div class="between"><h2>▧ Portofolio Terbit</h2><span class="pill pill-teal">{{ $publishedPortfolioCount }} Terbit</span></div><div class="score-card"><small>Total karya terdaftar</small><strong>{{ count($portfolios) }}</strong><b>{{ $pendingPortfolioCount }} karya menunggu kurasi</b></div><p class="muted small-text">Karya berstatus Terbit hanya ditampilkan setelah proses kurasi disetujui.</p><button class="button button-primary button-small button-wide" wire:click="setTab('portfolio')">Buka Pengelolaan Portofolio</button></section>
+                <section class="panel-card portfolio-mini">
+                    <div class="between"><h2>▧ Portofolio Saya</h2><span class="pill pill-teal">{{ count($portfolios) }} Total Karya</span></div>
+                    <div class="score-card"><small>Total karya terdaftar</small><strong>{{ count($portfolios) }}</strong><b>{{ $publishedPortfolioCount }} terbit publik · {{ $pendingPortfolioCount }} draft</b></div>
+                    <p class="muted small-text">{{ $pendingPortfolioCount > 0 ? 'Masih ada karya yang belum diterbitkan ke publik.' : ($publishedPortfolioCount > 0 ? 'Semua karya sudah diterbitkan dan dapat dilihat publik.' : 'Kamu belum memiliki portofolio. Tambahkan karya pertamamu.') }}</p>
+                    <button class="button button-primary button-small button-wide" wire:click="setTab('portfolio')">Buka Pengelolaan Portofolio</button>
+                </section>
             </aside>
         </div>
     @elseif($activeTab === 'portfolio')
@@ -523,14 +589,14 @@
                 <div class="account-feature-stats">
                     <div class="account-feature-stat"><strong>{{ count($portfolios) }}</strong>Total Karya</div>
                     <div class="account-feature-stat"><strong>{{ $publishedPortfolioCount }}</strong>Terbit Publik</div>
-                    <div class="account-feature-stat"><strong>{{ $pendingPortfolioCount }}</strong>Menunggu Kurasi</div>
+                    <div class="account-feature-stat"><strong>{{ $pendingPortfolioCount }}</strong>Draft Belum Terbit</div>
                 </div>
-                <span class="muted small-text">Portofolio yang dikirim akan diperiksa dosen sebelum dipublikasikan.</span>
+                <span class="muted small-text">Portofolio akan langsung tampil ke publik setelah berhasil diterbitkan.</span>
             </div>
 
             @if($portfolioFormOpen)
                 <section class="panel-card feature-form-card">
-                    <div class="section-heading"><div><h2>{{ $portfolioUpdateMode ? 'Ajukan Pembaruan Portofolio' : 'Tambah Proyek Portofolio Baru' }}</h2><p class="muted">Lengkapi empat langkah berikut. Karya publik yang diperbarui tetap menampilkan versi lama sampai pembaruan disetujui.</p></div><button type="button" class="button button-soft button-small" wire:click="closePortfolioForm">Tutup</button></div>
+                    <div class="section-heading"><div><h2>{{ $portfolioUpdateMode ? 'Edit Portofolio Publik' : 'Tambah Proyek Portofolio Baru' }}</h2><p class="muted">Lengkapi empat langkah berikut. Perubahan pada portofolio publik akan langsung diterapkan setelah disimpan.</p></div><button type="button" class="button button-soft button-small" wire:click="closePortfolioForm">Tutup</button></div>
                     <div class="feature-wizard-steps">
                         <div class="feature-wizard-step {{ $portfolioStep === 1 ? 'active' : '' }}">1. Informasi Utama</div>
                         <div class="feature-wizard-step {{ $portfolioStep === 2 ? 'active' : '' }}">2. Kontribusi Karya</div>
@@ -619,7 +685,7 @@
                             </div>
                             <div class="feature-info-box"><strong>Periksa kembali sebelum dikirim</strong><p><b>Judul:</b> {{ $portfolioTitle }}</p><p><b>Kategori:</b> {{ $portfolioCategory }}</p><p><b>Jenis:</b> {{ $portfolioExecutionType }}</p><p><b>Klien:</b> {{ $portfolioClient ?: '—' }}</p><p><b>Ringkasan:</b> {{ $portfolioSummary }}</p><p><b>Peran:</b> {{ $portfolioResponsibilities }}</p><p><b>Tools:</b> {{ $portfolioTechStack }}</p><p><b>GitHub:</b> {{ $portfolioGithubUrl ?: '—' }}</p><p><b>Figma:</b> {{ $portfolioFigmaUrl ?: '—' }}</p><p><b>Thumbnail:</b> {{ $portfolioThumbnail?->getClientOriginalName() ?: ($editingPortfolioThumbnailPath ? 'Menggunakan gambar tersimpan' : 'Belum dipilih') }}</p><p><b>Gambar galeri baru:</b> {{ count($portfolioGalleryImages) }}</p></div>
                         </div>
-                        <p class="muted small-text" style="margin-top:12px">{{ $portfolioUpdateMode ? 'Pembaruan akan masuk antrean review. Versi publik saat ini tetap aktif sampai perubahan disetujui.' : 'Saat dikirim, status menjadi Menunggu Kurasi. Karya tidak otomatis menjadi publik atau terverifikasi.' }}</p>
+                        <p class="muted small-text" style="margin-top:12px">{{ $portfolioUpdateMode ? 'Pembaruan akan langsung menggantikan versi portofolio yang tampil ke publik.' : 'Saat diterbitkan, portofolio langsung berstatus Publik dan dapat dilihat oleh orang lain.' }}</p>
                     @endif
 
                     <div class="feature-form-footer">
@@ -631,7 +697,7 @@
                             @if($portfolioStep < 4)
                                 <button type="button" class="button button-primary" wire:click="nextPortfolioStep" wire:loading.attr="disabled" wire:target="nextPortfolioStep">Lanjut →</button>
                             @else
-                                <button type="button" class="button button-primary" wire:click="submitPortfolio" wire:loading.attr="disabled" wire:target="submitPortfolio"><span wire:loading.remove wire:target="submitPortfolio">{{ $portfolioUpdateMode ? 'Kirim Pembaruan untuk Review' : 'Kirim &amp; Ajukan Kurasi' }}</span><span wire:loading wire:target="submitPortfolio">Mengirim...</span></button>
+                                <button type="button" class="button button-primary" wire:click="submitPortfolio" wire:loading.attr="disabled" wire:target="submitPortfolio"><span wire:loading.remove wire:target="submitPortfolio">{{ $portfolioUpdateMode ? 'Simpan &amp; Terbitkan Pembaruan' : 'Terbitkan Portofolio' }}</span><span wire:loading wire:target="submitPortfolio">Mengirim...</span></button>
                             @endif
                         </div>
                     </div>
@@ -658,7 +724,7 @@
                                         <div class="feature-record-actions">
                                             @if($portfolio['publication_status'] === 'PUBLISHED')
                                                 <a class="button button-primary button-small" href="{{ route('student.portfolio.public', ['portfolio' => $portfolio['id_portfolio']]) }}">Lihat Tampilan Publik ↗</a>
-                                                <button type="button" class="button button-soft button-small" wire:click="editPublishedPortfolio({{ $portfolio['id_portfolio'] }})">Edit &amp; Ajukan Pembaruan</button>
+                                                <button type="button" class="button button-soft button-small" wire:click="editPublishedPortfolio({{ $portfolio['id_portfolio'] }})">Edit Portofolio</button>
                                             @endif
                                             @if($portfolio['github_url'])<a class="button button-soft button-small" href="{{ $portfolio['github_url'] }}" target="_blank" rel="noopener">Repository ↗</a>@endif
                                             @if($portfolio['figma_url'])<a class="button button-soft button-small" href="{{ $portfolio['figma_url'] }}" target="_blank" rel="noopener">Figma ↗</a>@endif
@@ -675,7 +741,7 @@
                         @endforeach
                     </div>
                 @else
-                    <div class="feature-empty-state"><h3>Belum ada portofolio</h3><p>Tambahkan karya terbaikmu agar dapat dikurasi dosen pembimbing dan ditampilkan kepada mitra industri.</p><button class="button button-primary" wire:click="openPortfolioForm">+ Tambah Portofolio Pertama</button></div>
+                    <div class="feature-empty-state"><h3>Belum ada portofolio</h3><p>Tambahkan karya terbaikmu agar langsung dapat ditampilkan kepada calon mitra industri dan klien.</p><button class="button button-primary" wire:click="openPortfolioForm">+ Tambah Portofolio Pertama</button></div>
                 @endif
             @endif
         </section>

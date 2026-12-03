@@ -14,6 +14,7 @@
 @endphp
 
 <div class="project-active-page">
+    <style>.project-active-client-profile-link{display:grid;place-items:center;color:inherit;text-decoration:none}.project-active-client-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}.project-active-client-avatar{overflow:hidden}.project-active-client-name-link{color:inherit;text-decoration:none}.project-active-client-name-link:hover{text-decoration:underline}</style>
     <div class="project-active-statusbar">
         <div>
             <span class="project-active-eyebrow">PORTAL MAHASISWA VOKASI <i>•</i> PROYEK SAYA</span>
@@ -165,8 +166,10 @@
         <aside class="project-active-aside">
             <section class="project-active-side-card">
                 <h3>Kontak Mitra / PIC</h3>
-                <div class="project-active-client-avatar">{{ collect(preg_split('/\s+/', trim((string) ($order->client_pic_name ?: $order->client_name))))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}</div>
-                <strong>{{ $order->client_pic_name ?: $order->client_name }}</strong>
+                @if(!empty($clientProfileUrl))<a class="project-active-client-profile-link" href="{{ $clientProfileUrl }}" aria-label="Lihat profil {{ $order->client_pic_name ?: $order->client_name }}">@endif
+                <div class="project-active-client-avatar">@if(!empty($clientPhotoUrl))<img src="{{ $clientPhotoUrl }}" alt="" loading="lazy" onerror="this.remove();this.parentElement.textContent='{{ collect(preg_split('/\s+/', trim((string) ($order->client_pic_name ?: $order->client_name))))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}'">@else{{ collect(preg_split('/\s+/', trim((string) ($order->client_pic_name ?: $order->client_name))))->filter()->take(2)->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->implode('') }}@endif</div>
+                @if(!empty($clientProfileUrl))</a>@endif
+                <strong>@if(!empty($clientProfileUrl))<a class="project-active-client-name-link" href="{{ $clientProfileUrl }}">{{ $order->client_pic_name ?: $order->client_name }}</a>@else{{ $order->client_pic_name ?: $order->client_name }}@endif</strong>
                 <small>{{ $order->client_pic_position ?: 'Perwakilan mitra / klien' }}</small>
                 <p>{{ $order->client_organization ?: $order->client_name }}</p>
                 <a class="project-active-chat-button" href="{{ \Illuminate\Support\Facades\Route::has('student.messages') ? route('student.messages') : '#' }}" @if(\Illuminate\Support\Facades\Route::has('student.messages')) wire:navigate @endif>▣ Buka Ruang Diskusi</a>

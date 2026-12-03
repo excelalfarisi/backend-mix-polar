@@ -54,12 +54,15 @@
 
                 <div class="client-chat-contact-list">
                     @forelse($conversations as $conversation)
-                        <button type="button"
-                            class="client-chat-contact {{ (int)$selectedConversation === (int)$conversation->id_conversation ? 'active' : '' }}"
-                            wire:key="client-chat-contact-{{ $conversation->id_conversation }}"
-                            wire:click="selectConversation({{ $conversation->id_conversation }})">
-                            <span class="client-chat-avatar">{{ $conversation->initial ?: 'PL' }}</span>
-                            <span class="client-chat-contact-copy">
+                        <div class="client-chat-contact {{ (int)$selectedConversation === (int)$conversation->id_conversation ? 'active' : '' }}"
+                            wire:key="client-chat-contact-{{ $conversation->id_conversation }}">
+                            @if(!empty($conversation->profile_url))
+                                <a class="client-chat-avatar" href="{{ $conversation->profile_url }}" aria-label="Lihat profil {{ $conversation->display_name }}">@if(!empty($conversation->profile_photo_url))<img src="{{ $conversation->profile_photo_url }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $conversation->initial ?: 'PL' }}</span>@else{{ $conversation->initial ?: 'PL' }}@endif</a>
+                            @else
+                                <span class="client-chat-avatar">{{ $conversation->initial ?: 'PL' }}</span>
+                            @endif
+                            <button type="button" class="client-chat-contact-open" wire:click="selectConversation({{ $conversation->id_conversation }})">
+                                <span class="client-chat-contact-copy">
                                 <span class="client-chat-contact-name-row">
                                     <strong>{{ $conversation->display_name }}</strong>
                                     <time>{{ $conversation->last_message_at ? \Carbon\Carbon::parse($conversation->last_message_at)->format('H:i') : '' }}</time>
@@ -67,10 +70,11 @@
                                 <small><b>{{ $conversation->tag }}</b><i>•</i>{{ $conversation->organization_name }}</small>
                                 <em>{{ \Illuminate\Support\Str::limit($conversation->last_message ?: ($conversation->context_label ?: 'Mulai percakapan'), 62) }}</em>
                             </span>
-                            @if((int)$conversation->unread_count > 0)
-                                <span class="client-chat-unread">{{ $conversation->unread_count }}</span>
-                            @endif
-                        </button>
+                                @if((int)$conversation->unread_count > 0)
+                                    <span class="client-chat-unread">{{ $conversation->unread_count }}</span>
+                                @endif
+                            </button>
+                        </div>
                     @empty
                         <div class="client-chat-list-empty">
                             <x-polar-icon name="message-square" size="25"/>
@@ -86,11 +90,15 @@
                 @if($selected)
                     <header class="client-chat-thread-head">
                         <button type="button" class="client-chat-back" wire:click="backToInbox" aria-label="Kembali ke daftar pesan">
-                            <x-polar-icon name="arrow" size="18"/>
+                            <x-polar-icon name="arrow-left" size="18"/>
                         </button>
-                        <span class="client-chat-avatar client-chat-avatar-large">{{ $selected->initial ?: 'PL' }}</span>
+                        @if(!empty($selected->profile_url))
+                            <a class="client-chat-avatar client-chat-avatar-large" href="{{ $selected->profile_url }}" aria-label="Lihat profil {{ $selected->display_name }}">@if(!empty($selected->profile_photo_url))<img src="{{ $selected->profile_photo_url }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $selected->initial ?: 'PL' }}</span>@else{{ $selected->initial ?: 'PL' }}@endif</a>
+                        @else
+                            <span class="client-chat-avatar client-chat-avatar-large">{{ $selected->initial ?: 'PL' }}</span>
+                        @endif
                         <span class="client-chat-partner-heading">
-                            <strong>{{ $selected->display_name }}</strong>
+                            <strong>@if(!empty($selected->profile_url))<a class="profile-name-link" href="{{ $selected->profile_url }}">{{ $selected->display_name }}</a>@else{{ $selected->display_name }}@endif</strong>
                             <span><b>{{ $selected->tag }}</b><i>•</i>{{ $selected->organization_name }}{{ $selected->context_label ? ' • '.$selected->context_label : '' }}</span>
                         </span>
                         <div class="client-chat-thread-tools">
@@ -109,9 +117,15 @@
                         @forelse($thread as $message)
                             @php($mine = (int)$message->id_user === (int)$client['user_id'])
                             <article class="client-chat-message-row {{ $mine ? 'outgoing' : 'incoming' }}" wire:key="client-chat-message-{{ $message->id_message }}">
-                                @unless($mine)<span class="client-chat-message-avatar">{{ $selected->initial ?: 'PL' }}</span>@endunless
+                                @unless($mine)
+                                    @if(!empty($message->profile_url))
+                                        <a class="client-chat-message-avatar" href="{{ $message->profile_url }}" aria-label="Lihat profil {{ $message->full_name }}">@if(!empty($message->profile_photo_url))<img src="{{ $message->profile_photo_url }}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ $message->initial ?: 'PL' }}</span>@else{{ $message->initial ?: 'PL' }}@endif</a>
+                                    @else
+                                        <span class="client-chat-message-avatar">{{ $message->initial ?: 'PL' }}</span>
+                                    @endif
+                                @endunless
                                 <div class="client-chat-message-content">
-                                    <div class="client-chat-message-meta"><strong>{{ $mine ? 'Kamu' : $message->full_name }}</strong><time>{{ \Carbon\Carbon::parse($message->sent_at)->format('H:i') }} WIB</time></div>
+                                    <div class="client-chat-message-meta"><strong>@if($mine)Kamu @elseif(!empty($message->profile_url))<a class="profile-name-link" href="{{ $message->profile_url }}">{{ $message->full_name }}</a>@else{{ $message->full_name }}@endif</strong><time>{{ \Carbon\Carbon::parse($message->sent_at)->format('H:i') }} WIB</time></div>
                                     <div class="client-message-bubble {{ $mine ? 'mine' : 'theirs' }}">
                                         @if($message->message && $message->message !== 'Lampiran')<p>{{ $message->message }}</p>@endif
                                         @if($message->attachment_url)
@@ -120,7 +134,16 @@
                                     </div>
                                     @if($mine)<small class="client-chat-read-status">{{ $message->read_at ? '✓✓ Dibaca' : '✓ Terkirim' }}</small>@endif
                                 </div>
-                                @if($mine)<span class="client-chat-message-avatar mine-avatar">{{ collect(preg_split('/\s+/', trim($client['pic_name'])))->filter()->take(2)->map(fn($word) => mb_strtoupper(mb_substr($word,0,1)))->implode('') }}</span>@endif
+                                @if($mine)
+                                    <span class="client-chat-message-avatar mine-avatar">
+                                        @if (!empty($client['photo_url']))
+                                            <img src="{{ $client['photo_url'] }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                            <span hidden>{{ collect(preg_split('/\s+/', trim($client['pic_name'])))->filter()->take(2)->map(fn($word) => mb_strtoupper(mb_substr($word,0,1)))->implode('') }}</span>
+                                        @else
+                                            {{ collect(preg_split('/\s+/', trim($client['pic_name'])))->filter()->take(2)->map(fn($word) => mb_strtoupper(mb_substr($word,0,1)))->implode('') }}
+                                        @endif
+                                    </span>
+                                @endif
                             </article>
                         @empty
                             <div class="client-chat-history-empty">{{ $showAttachmentsOnly ? 'Belum ada lampiran dalam percakapan ini.' : 'Belum ada pesan. Sampaikan pesan pertama untuk memulai diskusi.' }}</div>
@@ -177,11 +200,20 @@
                 </label>
                 <div class="new-contact-results" aria-label="Hasil pencarian kontak">
                     @forelse($contacts as $contact)
-                        <button type="button" class="new-contact-result" wire:key="client-new-contact-{{ $contact->id_user }}" wire:click="startConversation({{ (int) $contact->id_user }})">
-                            <span class="new-contact-result-avatar">{{ collect(preg_split('/\s+/', trim($contact->label)))->filter()->take(2)->map(fn($word) => mb_strtoupper(mb_substr($word,0,1)))->implode('') }}</span>
-                            <span class="new-contact-result-copy"><strong>{{ $contact->label }}</strong><small>{{ $contact->role_label }} • {{ $contact->organization }}</small><em>{{ $contact->email }}</em></span>
-                            <span class="new-contact-result-arrow">›</span>
-                        </button>
+                        <div class="new-contact-result" wire:key="client-new-contact-{{ $contact->id_user }}">
+                            @if(!empty($contact->profile_url))<a class="new-contact-result-avatar" href="{{ $contact->profile_url }}" aria-label="Lihat profil {{ $contact->label }}">
+                                @if (!empty($contact->profile_photo_url))
+                                    <img src="{{ $contact->profile_photo_url }}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                    <span hidden>{{ collect(preg_split('/\s+/', trim($contact->label)))->filter()->take(2)->map(fn($word) => mb_strtoupper(mb_substr($word,0,1)))->implode('') }}</span>
+                                @else
+                                    {{ collect(preg_split('/\s+/', trim($contact->label)))->filter()->take(2)->map(fn($word) => mb_strtoupper(mb_substr($word,0,1)))->implode('') }}
+                                @endif
+                            </a>@else<span class="new-contact-result-avatar">{{ mb_strtoupper(mb_substr($contact->label, 0, 2)) }}</span>@endif
+                            <button type="button" class="new-contact-result-open" wire:click="startConversation({{ (int) $contact->id_user }})">
+                                <span class="new-contact-result-copy"><strong>{{ $contact->label }}</strong><small>{{ $contact->role_label }} • {{ $contact->organization }}</small><em>{{ $contact->email }}</em></span>
+                                <span class="new-contact-result-arrow">›</span>
+                            </button>
+                        </div>
                     @empty
                         <div class="new-contact-empty">{{ $contactSearch !== '' ? 'Kontak tidak ditemukan. Coba kata kunci lain.' : 'Belum ada kontak yang tersedia.' }}</div>
                     @endforelse

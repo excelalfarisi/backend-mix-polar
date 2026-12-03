@@ -10,8 +10,8 @@
             <div class="cj-hero-copy">
                 <div class="cj-kicker">Formulir Rekrutmen Karyawan</div>
                 <div class="cj-hint" style="color:#9ab7cd;margin-bottom:4px">Portal Rekrutmen Kerja • Politeknik Negeri Lampung</div>
-                <h1>Pasang Lowongan Kerja Baru</h1>
-                <p>Publikasikan kesempatan kerja untuk mahasiswa tingkat akhir dan lulusan Politeknik Negeri Lampung. Cantumkan jenis hubungan kerja, gaji, lokasi, serta durasi kontrak agar pelamar memahami ketentuan pekerjaan sejak awal.</p>
+                <h1>{{ $isCorrectionMode ? 'Perbaiki Lowongan Kerja' : 'Pasang Lowongan Kerja Baru' }}</h1>
+                <p>{{ $isCorrectionMode ? 'Perbarui informasi sesuai catatan Admin POLAR, lalu kirim ulang untuk diverifikasi. Lowongan belum ditayangkan kepada mahasiswa sampai disetujui.' : 'Publikasikan kesempatan kerja untuk mahasiswa tingkat akhir dan lulusan Politeknik Negeri Lampung. Cantumkan jenis hubungan kerja, gaji, lokasi, serta durasi kontrak agar pelamar memahami ketentuan pekerjaan sejak awal.' }}</p>
             </div>
             <div class="cj-company-chip">
                 <div class="cj-company-mark">{{ mb_substr($company['name'], 0, 1) }}</div>
@@ -21,6 +21,12 @@
 
         @if(! $companyVerified)
             <div class="cj-alert error">Status verifikasi perusahaan saat ini <strong>{{ $companyVerificationStatus }}</strong>. Perusahaan harus disetujui Admin POLAR sebelum dapat memublikasikan lowongan.</div>
+        @endif
+        @if($isCorrectionMode)
+            <div class="cj-alert" style="border:1px solid #f1d4a5;background:#fff8ec;color:#85541b;margin-bottom:12px">
+                <strong>Catatan perbaikan dari Admin POLAR</strong><br>
+                {{ $adminCorrectionNote !== '' ? $adminCorrectionNote : 'Admin meminta perusahaan memeriksa dan memperbarui informasi lowongan.' }}
+            </div>
         @endif
         @if($errors->has('company'))<div class="cj-alert error">{{ $errors->first('company') }}</div>@endif
 
@@ -148,8 +154,8 @@
             </section>
 
             <div class="cj-footer">
-                <div class="cj-footer-note"><x-polar-icon name="check" size="18"/><span>Data lowongan kerja akan tersimpan di POLAR dan dikirim untuk proses verifikasi.<br><strong>Mahasiswa dapat melihat lowongan setelah proses verifikasi disetujui.</strong></span></div>
-                <button type="submit" class="cj-publish" wire:loading.attr="disabled" wire:target="publish" @disabled(! $companyVerified)><x-polar-icon name="send" size="14"/><span wire:loading.remove wire:target="publish">Publikasikan Sekarang</span><span wire:loading wire:target="publish">Menyimpan...</span></button>
+                <div class="cj-footer-note"><x-polar-icon name="check" size="18"/><span>{{ $isCorrectionMode ? 'Perubahan akan dikirim kembali ke antrean verifikasi Admin POLAR.' : 'Data lowongan kerja akan tersimpan di POLAR dan dikirim untuk proses verifikasi.' }}<br><strong>Mahasiswa dapat melihat lowongan setelah proses verifikasi disetujui.</strong></span></div>
+                <button type="submit" class="cj-publish" wire:loading.attr="disabled" wire:target="publish" @disabled(! $companyVerified)><x-polar-icon name="send" size="14"/><span wire:loading.remove wire:target="publish">{{ $isCorrectionMode ? 'Kirim Ulang untuk Verifikasi' : 'Publikasikan Sekarang' }}</span><span wire:loading wire:target="publish">Menyimpan...</span></button>
             </div>
             @error('publish')<div class="cj-alert error">{{ $message }}</div>@enderror
         </form>

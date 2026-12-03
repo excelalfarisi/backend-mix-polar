@@ -15,7 +15,11 @@ class RolesAccess extends Component
 
     public string $selectedRole = 'STUDENT';
     public string $memberSearch = '';
+    public string $accountStatusFilter = 'ALL';
     public array $moduleAccess = [];
+    public ?int $accountActionUserId = null;
+    public string $accountActionStatus = '';
+    public string $accountActionReason = '';
 
     private const ROLES = [
         'ADMIN' => [
@@ -28,8 +32,8 @@ class RolesAccess extends Component
         ],
         'STUDENT' => [
             'label' => 'Mahasiswa',
-            'description' => 'Pengguna mahasiswa dan alumni yang mengakses karier, proyek, dan portofolio.',
-            'short' => 'Portal mahasiswa & alumni',
+            'description' => 'Akun mahasiswa yang mengakses lowongan, proyek freelance, dan portofolio.',
+            'short' => 'Portal mahasiswa POLAR',
             'icon' => 'graduation',
             'tone' => 'blue',
             'protected' => false,
@@ -97,12 +101,125 @@ class RolesAccess extends Component
 
         $this->selectedRole = $role;
         $this->memberSearch = '';
+        $this->accountStatusFilter = 'ALL';
         $this->resetPage('membersPage');
         $this->loadRolePermissions();
     }
 
     public function updatedMemberSearch(): void
     {
+        $this->resetPage('membersPage');
+    }
+
+    public function setAccountStatusFilter(string $filter): void
+    {
+        $this->requireAdmin();
+        abort_unless(in_array($filter, ['ALL', 'ACTIVE', 'INACTIVE', 'BLOCKED', 'DELETED'], true), 422);
+        $this->accountStatusFilter = $filter;
+        $this->resetPage('membersPage');
+    }
+
+    public function beginAccountAction(int $userId, string $status): void
+    {
+        $this->requireAdmin();
+        abort_unless(in_array($this->selectedRole, ['STUDENT', 'COMPANY', 'CLIENT'], true), 403, 'Pilih role pengguna yang dapat dikelola.');
+        abort_unless(in_array($status, ['ACTIVE', 'INACTIVE', 'BLOCKED', 'DELETED'], true), 422);
+
+        $user = DB::table('users')->where('id_user', $userId)->first(['id_user', 'role']);
+        abort_unless($user && strtoupper((string) $user->role) === $this->selectedRole, 404);
+
+        $this->accountActionUserId = $userId;
+        $this->accountActionStatus = $status;
+        $this->accountActionReason = '';
+        $this->resetValidation();
+    }
+
+    public function cancelAccountAction(): void
+    {
+        $this->requireAdmin();
+        $this->accountActionUserId = null;
+        $this->accountActionStatus = '';
+        $this->accountActionReason = '';
+        $this->resetValidation();
+    }
+
+    public function applyAccountAction(): void
+    {
+        $this->requireAdmin();
+        abort_unless($this->accountActionUserId && in_array($this->accountActionStatus, ['ACTIVE', 'INACTIVE', 'BLOCKED', 'DELETED'], true), 422);
+        abort_unless(in_array($this->selectedRole, ['STUDENT', 'COMPANY', 'CLIENT'], true), 403, 'Akun administrator atau role tidak dikenal tidak dapat dikelola dari menu ini.');
+        abort_unless(Schema::hasColumn('users', 'account_status'), 503, 'Kolom moderasi akun belum tersedia. Jalankan migration Admin POLAR terbaru.');
+
+        $validated = $this->validate([
+            'accountActionReason' => ['required', 'string', 'min:8', 'max:500'],
+        ], [
+            'accountActionReason.required' => 'Alasan tindakan wajib diisi.',
+            'accountActionReason.min' => 'Alasan minimal 8 karakter.',
+            'accountActionReason.max' => 'Alasan maksimal 500 karakter.',
+        ]);
+        $reason = trim($validated['accountActionReason']);
+        $status = $this->accountActionStatus;
+        $userId = $this->accountActionUserId;
+
+        $user = DB::transaction(function () use ($userId, $status, $reason): object {
+            $target = DB::table('users')->where('id_user', $userId)->lockForUpdate()->first();
+            abort_unless($target && strtoupper((string) $target->role) === $this->selectedRole, 404);
+            abort_unless(strtoupper((string) $target->role) !== 'ADMIN', 403, 'Akun administrator dilindungi.');
+
+            $payload = [
+                'account_status' => $status,
+                'account_status_reason' => $reason,
+                'account_status_changed_at' => now(),
+                'updated_at' => now(),
+            ];
+            if (Schema::hasColumn('users', 'deleted_at')) {
+                $payload['deleted_at'] = $status === 'DELETED' ? now() : null;
+            }
+            $columns = array_flip(Schema::getColumnListing('users'));
+            DB::table('users')->where('id_user', $userId)->update(array_intersect_key($payload, $columns));
+
+            return $target;
+        }, 3);
+
+        $statusLabels = [
+            'ACTIVE' => 'mengaktifkan kembali',
+            'INACTIVE' => 'menonaktifkan',
+            'BLOCKED' => 'memblokir',
+            'DELETED' => 'menghapus dari akses portal (soft delete)',
+        ];
+        $label = $statusLabels[$status] ?? 'memperbarui';
+        try {
+            $this->recordAdminActivity(
+                'Roles & Hak Akses',
+                'ACCOUNT_'.$status,
+                ucfirst($label).' akun '.$user->full_name.' ('.$user->email.'). Alasan: '.$reason,
+                'user',
+                $userId
+            );
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            if (Schema::hasTable('notifications')) {
+                $columns = array_flip(Schema::getColumnListing('notifications'));
+                $notification = array_intersect_key([
+                    'id_user' => $userId,
+                    'title' => 'Status akun POLAR diperbarui',
+                    'message' => 'Akses akun Anda telah diperbarui oleh Admin POLAR. Keterangan: '.$reason,
+                    'type' => 'ACCOUNT_STATUS_'.$status,
+                    'is_read' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ], $columns);
+                if (isset($notification['id_user'], $notification['title'])) DB::table('notifications')->insert($notification);
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
+        session()->flash('roles-access-notice', 'Status akun '.$user->full_name.' berhasil diperbarui menjadi '.$status.'.');
+        $this->cancelAccountAction();
         $this->resetPage('membersPage');
     }
 
@@ -193,18 +310,25 @@ class RolesAccess extends Component
 
         $members = null;
         if (Schema::hasTable('users')) {
-            $query = DB::table('users')
-                ->whereRaw('UPPER(role) = ?', [$this->selectedRole])
-                ->orderBy('full_name');
-
+            $query = DB::table('users')->whereRaw('UPPER(role) = ?', [$this->selectedRole])->orderBy('full_name');
+            $hasAccountStatus = Schema::hasColumn('users', 'account_status');
+            if ($hasAccountStatus && $this->accountStatusFilter !== 'ALL') {
+                $query->where('account_status', $this->accountStatusFilter);
+            }
             if (trim($this->memberSearch) !== '') {
                 $term = '%'.trim($this->memberSearch).'%';
                 $query->where(function ($where) use ($term): void {
-                    $where->where('full_name', 'like', $term)->orWhere('email', 'like', $term);
+                    $where->where('full_name', 'like', $term)
+                        ->orWhere('email', 'like', $term)
+                        ->orWhereRaw('CAST(id_user AS CHAR) LIKE ?', [$term]);
                 });
             }
-
-            $members = $query->paginate(8, ['id_user', 'full_name', 'email', 'created_at'], 'membersPage');
+            $select = ['id_user', 'full_name', 'email', 'created_at'];
+            if ($hasAccountStatus) $select[] = 'account_status';
+            else $select[] = DB::raw("'ACTIVE' as account_status");
+            if (Schema::hasColumn('users', 'account_status_reason')) $select[] = 'account_status_reason';
+            else $select[] = DB::raw('NULL as account_status_reason');
+            $members = $query->paginate(8, $select, 'membersPage');
         }
 
         $enabledCount = $this->selectedRole === 'ADMIN'
@@ -221,6 +345,8 @@ class RolesAccess extends Component
             'totalRoles' => count(self::ROLES),
             'moduleCount' => $moduleCount,
             'enabledCount' => $enabledCount,
+            'accountActionUser' => $this->accountActionUserId && Schema::hasTable('users') ? DB::table('users')->where('id_user', $this->accountActionUserId)->first(['id_user', 'full_name', 'email']) : null,
+            'accountStatusFilter' => $this->accountStatusFilter,
         ])->layout('layouts.admin', [
             'activeMenu' => 'roles-hak-akses',
             'pageTitle' => 'Roles & Hak Akses',
