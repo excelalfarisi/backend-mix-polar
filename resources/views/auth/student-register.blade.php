@@ -36,8 +36,8 @@
                     </div>
                     <div>
                         <label for="student-register-email">Email Kampus Polinela <em>*</em></label>
-                        <div class="ps-register-input"><span>✉</span><input id="student-register-email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@polinela.ac.id" maxlength="100" autocomplete="email" required></div>
-                        <small class="ps-register-help">♧ Domain @polinela.ac.id</small>
+                        <div class="ps-register-input"><span>✉</span><input id="student-register-email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@student.polinela.ac.id" maxlength="100" autocomplete="email" required></div>
+                        <small class="ps-register-help">♧ Domain @polinela.ac.id atau @student.polinela.ac.id</small>
                     </div>
                 </div>
 

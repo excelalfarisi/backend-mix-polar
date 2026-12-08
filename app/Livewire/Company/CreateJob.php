@@ -14,6 +14,7 @@ class CreateJob extends Component
     public string $employmentType = 'PERMANENT';
     public string $contractDuration = '';
     public ?int $categoryId = null;
+    public string $applicationDeadline = '';
 
     public string $workModel = 'HYBRID';
     public string $placementAddress = '';
@@ -41,6 +42,7 @@ class CreateJob extends Component
     public bool $companyVerified = false;
     public string $companyVerificationStatus = 'BELUM DIVERIFIKASI';
     public ?int $editingJobId = null;
+    public bool $isEditMode = false;
     public bool $isCorrectionMode = false;
     public string $adminCorrectionNote = '';
 
@@ -85,7 +87,7 @@ class CreateJob extends Component
         }
 
         if ($job !== null) {
-            $this->loadJobForCorrection($job);
+            $this->loadJobForEditing($job);
         }
     }
 
@@ -148,22 +150,28 @@ class CreateJob extends Component
         return array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $value) ?: [])));
     }
 
-    private function loadJobForCorrection(int $jobId): void
+    private function loadJobForEditing(int $jobId): void
     {
         abort_unless(Schema::hasTable('jobs') && Schema::hasTable('job_details'), 503, 'Data detail lowongan belum tersedia.');
 
-        $job = DB::table('jobs')->where('id_job', $jobId)->where('id_company', $this->companyId)->first();
+        // Always scope the record to the authenticated company. A guessed job ID
+        // from another company must never expose or modify its vacancy data.
+        $job = DB::table('jobs')
+            ->where('id_job', $jobId)
+            ->where('id_company', $this->companyId)
+            ->first();
         abort_unless($job, 404, 'Lowongan tidak ditemukan pada akun perusahaan ini.');
+
         $detail = DB::table('job_details')->where('id_job', $jobId)->first();
         $jobStatus = strtoupper((string) ($job->status ?? ''));
         $reviewStatus = strtoupper((string) ($detail->baak_review_status ?? ''));
-        abort_unless($jobStatus === 'REVISION_REQUESTED' || $reviewStatus === 'REVISION_REQUESTED', 403,
-            'Lowongan ini tidak sedang menunggu perbaikan dari perusahaan.');
 
         $this->editingJobId = $jobId;
-        $this->isCorrectionMode = true;
-        $this->adminCorrectionNote = (string) ($detail->baak_review_note ?? '');
+        $this->isEditMode = true;
+        $this->isCorrectionMode = $jobStatus === 'REVISION_REQUESTED' || $reviewStatus === 'REVISION_REQUESTED';
+        $this->adminCorrectionNote = $this->isCorrectionMode ? (string) ($detail->baak_review_note ?? '') : '';
         $this->title = (string) ($job->title ?? '');
+        $this->applicationDeadline = ! empty($job->deadline) ? date('Y-m-d', strtotime((string) $job->deadline)) : '';
         $this->employmentType = strtoupper((string) ($detail->employment_type ?? 'PERMANENT')) === 'CONTRACT' ? 'CONTRACT' : 'PERMANENT';
         $this->contractDuration = (string) ($detail->contract_duration ?? '');
         $this->categoryId = isset($job->id_job_category) ? (int) $job->id_job_category : $this->categoryId;
@@ -318,6 +326,7 @@ class CreateJob extends Component
                 ? ['required', 'string', 'max:100', 'regex:/^\d+\s*(bulan|tahun)$/i']
                 : ['nullable', 'string', 'max:100'],
             'categoryId' => ['required', 'integer', 'exists:job_categories,id_job_category'],
+            'applicationDeadline' => ['nullable', 'date', 'after_or_equal:today'],
             'workModel' => ['required', 'in:HYBRID,ONSITE,REMOTE'],
             'placementAddress' => ['required', 'string', 'max:255'],
             'salaryMin' => ['required', 'numeric', 'min:0'],
@@ -380,25 +389,18 @@ class CreateJob extends Component
                 'job_type' => $validated['employmentType'] === 'CONTRACT' ? 'KARYAWAN_KONTRAK' : 'KARYAWAN_TETAP',
                 'salary_min' => $validated['salaryMin'],
                 'salary_max' => $validated['salaryMax'],
-                'deadline' => null,
+                'deadline' => ($validated['applicationDeadline'] ?? '') !== '' ? $validated['applicationDeadline'] : null,
                 'status' => 'PENDING_VERIFICATION',
             ];
             if (Schema::hasColumn('jobs', 'updated_at')) $jobPayload['updated_at'] = now();
 
             if ($this->editingJobId !== null) {
-                // The correction form does not edit the original application deadline; preserve it.
-                unset($jobPayload['deadline']);
                 $existing = DB::table('jobs')->where('id_job', $this->editingJobId)
                     ->where('id_company', $this->companyId)->lockForUpdate()->first();
                 abort_unless($existing, 404, 'Lowongan tidak ditemukan.');
-                $existingDetail = DB::table('job_details')->where('id_job', $this->editingJobId)->lockForUpdate()->first();
-                abort_unless(
-                    strtoupper((string) ($existing->status ?? '')) === 'REVISION_REQUESTED'
-                    || strtoupper((string) ($existingDetail->baak_review_status ?? '')) === 'REVISION_REQUESTED',
-                    409,
-                    'Status lowongan sudah berubah. Muat ulang halaman sebelum mengirim ulang.'
-                );
-
+                // A company may edit its own vacancy from any manageable state.
+                // Every edit is resubmitted to admin verification before it is
+                // visible to students again. Existing applications are retained.
                 DB::table('jobs')->where('id_job', $this->editingJobId)->update($jobPayload);
                 $jobId = $this->editingJobId;
                 $isResubmission = true;
@@ -432,8 +434,13 @@ class CreateJob extends Component
             ];
 
             if ($isResubmission && Schema::hasColumn('job_details', 'baak_review_note')) {
-                // Keep the previous admin note visible until the next review decision.
-                unset($detailPayload['baak_review_note']);
+                if ($this->isCorrectionMode) {
+                    // Keep the admin's correction note visible during resubmission.
+                    unset($detailPayload['baak_review_note']);
+                } else {
+                    // Do not carry an unrelated, old review note into a fresh edit.
+                    $detailPayload['baak_review_note'] = null;
+                }
             }
 
             $detailColumns = Schema::getColumnListing('job_details');
@@ -452,7 +459,10 @@ class CreateJob extends Component
         }, 3);
 
         if ($this->editingJobId !== null) {
-            session()->flash('company-notice', 'Perbaikan lowongan berhasil dikirim ulang. Lowongan kembali menunggu verifikasi Admin POLAR.');
+            $message = $this->isCorrectionMode
+                ? 'Perbaikan lowongan berhasil dikirim ulang. Lowongan kembali menunggu verifikasi Admin POLAR.'
+                : 'Perubahan lowongan berhasil disimpan. Lowongan masuk antrean verifikasi Admin POLAR sebelum ditayangkan kembali.';
+            session()->flash('company-notice', $message);
             return $this->redirect(route('company.jobs.management', ['filter' => 'pending']), navigate: true);
         }
 
@@ -481,10 +491,11 @@ class CreateJob extends Component
             'majorOptions' => self::MAJORS,
             'benefitOptions' => self::BENEFIT_OPTIONS,
             'isCorrectionMode' => $this->isCorrectionMode,
+            'isEditMode' => $this->isEditMode,
             'adminCorrectionNote' => $this->adminCorrectionNote,
         ])->layout('layouts.company', [
             'activeMenu' => 'jobs',
-            'pageTitle' => $this->isCorrectionMode ? 'Perbaiki Lowongan' : 'Tambah Lowongan Baru',
+            'pageTitle' => $this->isCorrectionMode ? 'Perbaiki Lowongan' : ($this->isEditMode ? 'Edit Lowongan' : 'Tambah Lowongan Baru'),
             'companyData' => $this->companyData,
         ]);
     }

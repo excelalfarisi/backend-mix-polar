@@ -53,7 +53,7 @@
                 <h2 id="student-password-success-title">Kata Sandi Berhasil Disimpan!</h2>
                 <p>Kata sandi akun mahasiswa POLAR Anda telah berhasil diperbarui. Silakan masuk kembali menggunakan kata sandi baru untuk mengakses layanan.</p>
                 <div class="ps-verified-details">
-                    <div><span>▤</span><small>{{ $channel === 'email' ? 'EMAIL KAMPUS MAHASISWA' : 'NOMOR WHATSAPP MAHASISWA' }}</small><strong>{{ $destination }}</strong><em>Terbarui</em></div>
+                    <div><span>▤</span><small>EMAIL KAMPUS MAHASISWA</small><strong>{{ $destination }}</strong><em>Terbarui</em></div>
                 </div>
                 <a class="ps-primary-button" href="{{ route('login.student') }}">Masuk ke Akun Sekarang <span>→</span></a>
                 <p class="ps-modal-help">Mengalami kendala saat masuk? <a href="mailto:tik@polinela.ac.id">Hubungi Helpdesk TI ↗</a></p>

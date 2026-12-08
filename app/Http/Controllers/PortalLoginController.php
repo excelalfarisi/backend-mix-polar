@@ -24,6 +24,7 @@ use Throwable;
 class PortalLoginController extends Controller
 {
     private const STAKEHOLDER_ROLES = ['STUDENT', 'CLIENT', 'COMPANY'];
+    private const STUDENT_EMAIL_PATTERN = '/^[A-Z0-9._%+-]+@(?:student\.)?polinela\.ac\.id$/i';
 
     public function showDefault(Request $request): View|RedirectResponse
     {
@@ -94,13 +95,13 @@ class PortalLoginController extends Controller
                 'heroTitle' => 'Kembangkan Keahlian. Bangun Pengalaman Profesional.',
                 'heroDescription' => 'Temukan proyek nyata, tawarkan keahlian, dan bangun portofolio melalui ekosistem POLAR.',
                 'emailLabel' => 'Email kampus',
-                'emailPlaceholder' => 'nama@polinela.ac.id',
+                'emailPlaceholder' => 'nama@student.polinela.ac.id',
                 'registerUrl' => route('register.student'),
                 'registerLabel' => 'Daftar sekarang',
                 'showForgot' => true,
                 'showGoogle' => false,
                 'formAction' => route('login.student.authenticate'),
-                'note' => 'Gunakan akun mahasiswa yang sudah terdaftar dan diverifikasi.',
+                'note' => 'Gunakan email kampus @polinela.ac.id atau @student.polinela.ac.id yang sudah terdaftar.',
             ],
             'CLIENT' => [
                 'role' => 'CLIENT',
@@ -162,9 +163,9 @@ class PortalLoginController extends Controller
         ]);
 
         $email = Str::lower(trim($credentials['email']));
-        if ($role === 'STUDENT' && ! str_ends_with($email, '@polinela.ac.id')) {
+        if ($role === 'STUDENT' && preg_match(self::STUDENT_EMAIL_PATTERN, $email) !== 1) {
             throw ValidationException::withMessages([
-                'email' => 'Gunakan email kampus dengan domain @polinela.ac.id.',
+                'email' => 'Gunakan email kampus @polinela.ac.id atau @student.polinela.ac.id.',
             ]);
         }
 

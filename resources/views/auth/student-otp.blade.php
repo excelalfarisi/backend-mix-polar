@@ -14,9 +14,9 @@
     <main class="ps-flow-main">
         <section class="ps-flow-card ps-otp-card">
             <div class="ps-flow-badge">✉ &nbsp; Kode OTP Telah Terkirim</div>
-            <h1>{{ $channel === 'email' ? 'Periksa Email Kampus Anda' : 'Periksa WhatsApp Anda' }}</h1>
-            <p class="ps-flow-intro">Kami telah mengirimkan 6 digit kode verifikasi ke {{ $channel === 'email' ? 'surel kampus' : 'nomor WhatsApp' }}:</p>
-            <div class="ps-destination-chip"><span>{{ $channel === 'email' ? '✉' : '▣' }}</span><strong>{{ $destination }}</strong><a href="{{ $channel === 'email' ? route('student.password.request.email') : route('student.password.request.whatsapp') }}">Ubah</a></div>
+            <h1>Periksa Email Kampus Anda</h1>
+            <p class="ps-flow-intro">Kami telah mengirimkan 6 digit kode verifikasi ke surel kampus:</p>
+            <div class="ps-destination-chip"><span>✉</span><strong>{{ $destination }}</strong><a href="{{ route('student.password.request.email') }}">Ubah</a></div>
 
             @if (session('status'))
                 <div class="ps-alert ps-alert-success" role="status">{{ session('status') }}</div>
@@ -35,7 +35,7 @@
                 </div>
                 <input type="hidden" name="otp" value="" data-otp-value>
                 <div class="ps-otp-resend">
-                    <span>{{ $channel === 'email' ? 'Tidak menemukan email? Periksa folder Spam atau Promosi Anda.' : 'Tidak menerima WhatsApp? Pastikan nomor aktif.' }}</span>
+                    <span>Tidak menemukan email? Periksa folder Spam atau Promosi Anda.</span>
                     <button type="submit" form="student-resend-otp-form">Kirim ulang kode</button>
                 </div>
                 <button class="ps-primary-button" type="submit">Verifikasi &amp; Buat Kata Sandi Baru <span>→</span></button>
@@ -43,7 +43,7 @@
             <form id="student-resend-otp-form" method="POST" action="{{ route('student.password.otp.resend') }}">@csrf</form>
 
             <div class="ps-forgot-divider"></div>
-            <div class="ps-flow-card-bottom"><a href="{{ $channel === 'email' ? route('student.password.request.email') : route('student.password.request.whatsapp') }}">← Ubah Metode Pemulihan</a><a href="mailto:tik@polinela.ac.id">Bantuan Masuk</a></div>
+            <div class="ps-flow-card-bottom"><a href="{{ route('student.password.request.email') }}">← Kembali ke Pemulihan Email</a><a href="mailto:tik@polinela.ac.id">Bantuan Masuk</a></div>
         </section>
         <p class="ps-flow-helpdesk">Mengalami kendala pemulihan kredensial? Hubungi Helpdesk TI di <a href="mailto:tik@polinela.ac.id">tik@polinela.ac.id</a></p>
     </main>
@@ -56,14 +56,10 @@
                 <span class="ps-success-badge">✓ KONTAK TERVERIFIKASI</span>
                 <h2 id="student-otp-success-title">Akun Telah Diverifikasi!</h2>
                 <p>
-                    @if ($channel === 'email')
-                        Identitas email kampus Anda telah berhasil divalidasi. Silakan buat kata sandi baru untuk mengamankan akun POLAR Anda.
-                    @else
-                        Identitas nomor WhatsApp Anda telah berhasil divalidasi. Silakan buat kata sandi baru untuk mengamankan akun POLAR Anda.
-                    @endif
+Identitas email kampus Anda telah berhasil divalidasi. Silakan buat kata sandi baru untuk mengamankan akun POLAR Anda.
                 </p>
                 <div class="ps-verified-details">
-                    <div><span>{{ $channel === 'email' ? '✉' : '▣' }}</span><small>{{ $channel === 'email' ? 'Email Kampus' : 'Nomor WhatsApp' }}</small><strong>{{ $destination }}</strong><em>✓ Terverifikasi</em></div>
+                    <div><span>✉</span><small>Email Kampus</small><strong>{{ $destination }}</strong><em>✓ Terverifikasi</em></div>
                     <div><span>♧</span><small>Jenis Akun</small><strong>Mahasiswa POLAR</strong></div>
                 </div>
                 <a class="ps-primary-button" href="{{ route('student.password.reset') }}">Buat Kata Sandi Baru <span>→</span></a>

@@ -74,8 +74,6 @@
                 <button class="pa-primary-button" type="submit">Masuk sebagai Client <span>→</span></button>
             </form>
 
-            <div class="pa-divider"><span></span> ATAU <span></span></div>
-            <button class="pa-secondary-button pa-disabled-button" type="button" disabled title="Google Workspace OAuth belum dikonfigurasi"> <b class="pa-google-g">G</b> Masuk dengan Google Workspace</button>
             <p class="pa-form-footnote">Belum punya akun Klien? <a href="{{ route('register.client') }}">Daftar sekarang</a></p>
             <div class="pa-card-security"><span>♢</span><p><strong>Keamanan Terverifikasi</strong> — Transaksi proyek dilindungi sistem escrow POLAR &amp; enkripsi data standar industri.</p></div>
         </section>

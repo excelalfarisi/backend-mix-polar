@@ -38,11 +38,6 @@ Route::get('/pemulihan/klien/email', [ClientAuthController::class, 'showForgotEm
 Route::post('/pemulihan/klien/email', [ClientAuthController::class, 'sendEmailOtp'])
     ->middleware('throttle:5,1')->name('client.password.email');
 
-Route::get('/pemulihan/klien/whatsapp', [ClientAuthController::class, 'showForgotWhatsapp'])
-    ->name('client.password.request.whatsapp');
-Route::post('/pemulihan/klien/whatsapp', [ClientAuthController::class, 'sendWhatsappOtp'])
-    ->middleware('throttle:5,1')->name('client.password.whatsapp');
-
 Route::get('/pemulihan/klien/otp', [ClientAuthController::class, 'showOtp'])
     ->name('client.password.otp');
 Route::post('/pemulihan/klien/otp', [ClientAuthController::class, 'verifyOtp'])
@@ -65,11 +60,6 @@ Route::get('/pemulihan/mahasiswa/email', [StudentAuthController::class, 'showFor
     ->name('student.password.request.email');
 Route::post('/pemulihan/mahasiswa/email', [StudentAuthController::class, 'sendEmailOtp'])
     ->middleware('throttle:5,1')->name('student.password.email');
-
-Route::get('/pemulihan/mahasiswa/whatsapp', [StudentAuthController::class, 'showForgotWhatsapp'])
-    ->name('student.password.request.whatsapp');
-Route::post('/pemulihan/mahasiswa/whatsapp', [StudentAuthController::class, 'sendWhatsappOtp'])
-    ->middleware('throttle:5,1')->name('student.password.whatsapp');
 
 Route::get('/pemulihan/mahasiswa/otp', [StudentAuthController::class, 'showOtp'])
     ->name('student.password.otp');

@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -15,14 +14,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
-use RuntimeException;
 use Throwable;
 
 class StudentAuthController extends Controller
 {
     private const OTP_TTL_MINUTES = 10;
     private const OTP_MAX_ATTEMPTS = 5;
-    private const CAMPUS_DOMAIN = 'polinela.ac.id';
 
     public function showRegister(): View|RedirectResponse
     {
@@ -42,7 +39,7 @@ class StudentAuthController extends Controller
             'student_number' => ['required', 'regex:/^[0-9]{8}$/', 'unique:students,student_number'],
             'email' => [
                 'required', 'email', 'max:100',
-                'regex:/^[A-Z0-9._%+-]+@polinela\.ac\.id$/i',
+                'regex:/^[A-Z0-9._%+-]+@(?:student\.)?polinela\.ac\.id$/i',
                 'unique:users,email',
             ],
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
@@ -50,7 +47,7 @@ class StudentAuthController extends Controller
         ], [
             'student_number.regex' => 'NPM harus terdiri dari 8 angka sesuai KTM.',
             'student_number.unique' => 'NPM tersebut sudah terdaftar di POLAR.',
-            'email.regex' => 'Gunakan email kampus dengan domain @polinela.ac.id.',
+            'email.regex' => 'Gunakan email kampus @polinela.ac.id atau @student.polinela.ac.id.',
             'email.unique' => 'Email kampus tersebut sudah terdaftar. Silakan masuk ke akun Anda.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
             'terms.accepted' => 'Anda harus menyetujui Ketentuan Layanan dan Kebijakan Privasi POLAR.',
@@ -98,12 +95,7 @@ class StudentAuthController extends Controller
 
     public function showForgotEmail(): View
     {
-        return view('auth.student-forgot-password', ['channel' => 'email']);
-    }
-
-    public function showForgotWhatsapp(): View
-    {
-        return view('auth.student-forgot-password', ['channel' => 'whatsapp']);
+        return view('auth.student-forgot-password');
     }
 
     public function sendEmailOtp(Request $request): RedirectResponse
@@ -112,10 +104,10 @@ class StudentAuthController extends Controller
         $validated = $request->validate([
             'email' => [
                 'required', 'email', 'max:100',
-                'regex:/^[A-Z0-9._%+-]+@polinela\.ac\.id$/i',
+                'regex:/^[A-Z0-9._%+-]+@(?:student\.)?polinela\.ac\.id$/i',
             ],
         ], [
-            'email.regex' => 'Masukkan alamat email kampus @polinela.ac.id.',
+            'email.regex' => 'Masukkan email kampus @polinela.ac.id atau @student.polinela.ac.id.',
         ]);
 
         $email = Str::lower(trim($validated['email']));
@@ -131,7 +123,6 @@ class StudentAuthController extends Controller
 
         $challenge = $this->createOtpChallenge(
             $user ? (int) $user->id_user : null,
-            'email',
             $email
         );
 
@@ -158,71 +149,19 @@ class StudentAuthController extends Controller
         );
     }
 
-    public function sendWhatsappOtp(Request $request): RedirectResponse
-    {
-        $this->assertOtpTable();
-        $validated = $request->validate([
-            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+().\s-]{8,30}$/'],
-        ], [
-            'phone.regex' => 'Masukkan nomor WhatsApp yang valid, termasuk kode negara atau awalan 08.',
-        ]);
-
-        $requestedPhone = $this->normalizePhone($validated['phone']);
-        if ($requestedPhone === '') {
-            return back()->withInput()->withErrors(['phone' => 'Nomor WhatsApp belum valid.']);
-        }
-
-        $throttleKey = 'polar-student-wa-otp|'.sha1($requestedPhone).'|'.$request->ip();
-        $this->ensureOtpSendAllowed($throttleKey);
-        RateLimiter::hit($throttleKey, 60);
-
-        $student = $this->findStudentByPhone($requestedPhone);
-        $destination = $student
-            ? $this->normalizePhone((string) ($student->whatsapp_number ?: $student->student_phone))
-            : $requestedPhone;
-
-        $challenge = $this->createOtpChallenge(
-            $student ? (int) $student->id_user : null,
-            'whatsapp',
-            $destination
-        );
-
-        if ($student) {
-            try {
-                $this->sendWhatsappAuthenticationTemplate($destination, $challenge['code']);
-            } catch (Throwable $exception) {
-                $this->discardCurrentChallenge();
-                report($exception);
-                return back()->withInput()->withErrors([
-                    'phone' => 'Kode WhatsApp belum dapat dikirim. Periksa konfigurasi WhatsApp Business API dan template OTP Polinela.',
-                ]);
-            }
-        }
-
-        return redirect()->route('student.password.otp')->with(
-            'status',
-            'Jika nomor tersebut terdaftar pada akun mahasiswa POLAR, kode verifikasi akan dikirim melalui WhatsApp.'
-        );
-    }
-
     public function showOtp(): View|RedirectResponse
     {
         $challenge = $this->currentChallenge();
         if (! $challenge || Carbon::parse($challenge->expires_at)->isPast()) {
-            $channel = (string) ($challenge->channel ?? session('polar_student_otp_channel', 'email'));
             $this->discardCurrentChallenge();
 
-            return redirect()->route($this->recoveryRouteForChannel($channel))->withErrors([
-                $channel === 'whatsapp' ? 'phone' : 'email'
-                    => 'Sesi OTP tidak ditemukan atau sudah kedaluwarsa. Silakan minta kode baru.',
+            return redirect()->route('student.password.request.email')->withErrors([
+                'email' => 'Sesi OTP tidak ditemukan atau sudah kedaluwarsa. Silakan minta kode baru.',
             ]);
         }
 
         return view('auth.student-otp', [
-            'channel' => (string) $challenge->channel,
-            'destination' => $challenge->channel === 'email'
-                ? $this->maskEmail((string) $challenge->destination)
-                : $this->maskPhone((string) $challenge->destination),
+            'destination' => $this->maskEmail((string) $challenge->destination),
             'showVerifiedModal' => session()->pull('student_otp_verified', false),
         ]);
     }
@@ -237,9 +176,6 @@ class StudentAuthController extends Controller
         ]);
 
         $challenge = $this->currentChallenge();
-        $channel = (string) ($challenge->channel ?? session('polar_student_otp_channel', 'email'));
-        $errorKey = $channel === 'whatsapp' ? 'phone' : 'email';
-
         if (! $challenge || ! $challenge->id_user || $challenge->verified_at || $challenge->consumed_at
             || Carbon::parse($challenge->expires_at)->isPast()) {
             return back()->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kedaluwarsa. Minta kode baru.']);
@@ -247,8 +183,8 @@ class StudentAuthController extends Controller
 
         if ((int) $challenge->attempts >= self::OTP_MAX_ATTEMPTS) {
             $this->consumeChallenge((int) $challenge->id_student_password_otp);
-            return redirect()->route($this->recoveryRouteForChannel($channel))->withErrors([
-                $errorKey => 'Batas percobaan OTP telah tercapai. Silakan mulai pemulihan kembali.',
+            return redirect()->route('student.password.request.email')->withErrors([
+                'email' => 'Batas percobaan OTP telah tercapai. Silakan mulai pemulihan kembali.',
             ]);
         }
 
@@ -272,12 +208,10 @@ class StudentAuthController extends Controller
     public function resendOtp(Request $request): RedirectResponse
     {
         $challenge = $this->currentChallenge();
-        $channel = (string) ($challenge->channel ?? session('polar_student_otp_channel', 'email'));
         if (! $challenge || ! $challenge->id_user || $challenge->consumed_at
             || $challenge->verified_at || Carbon::parse($challenge->expires_at)->isPast()) {
-            return redirect()->route($this->recoveryRouteForChannel($channel))->withErrors([
-                $channel === 'whatsapp' ? 'phone' : 'email'
-                    => 'Sesi pemulihan tidak tersedia. Silakan minta kode baru.',
+            return redirect()->route('student.password.request.email')->withErrors([
+                'email' => 'Sesi pemulihan tidak tersedia. Silakan minta kode baru.',
             ]);
         }
 
@@ -287,19 +221,15 @@ class StudentAuthController extends Controller
 
         $code = $this->generateOtp();
         try {
-            if ($channel === 'email') {
-                Mail::raw(
-                    "Kode OTP pemulihan akun mahasiswa POLAR Anda adalah {$code}. Kode berlaku selama ".self::OTP_TTL_MINUTES." menit. Jangan bagikan kode ini kepada siapa pun.",
-                    function ($message) use ($challenge): void {
-                        $message->to($challenge->destination)->subject('Kode OTP Pemulihan Akun Mahasiswa POLAR');
-                    }
-                );
-            } else {
-                $this->sendWhatsappAuthenticationTemplate((string) $challenge->destination, $code);
-            }
+            Mail::raw(
+                "Kode OTP pemulihan akun mahasiswa POLAR Anda adalah {$code}. Kode berlaku selama ".self::OTP_TTL_MINUTES." menit. Jangan bagikan kode ini kepada siapa pun.",
+                function ($message) use ($challenge): void {
+                    $message->to($challenge->destination)->subject('Kode OTP Pemulihan Akun Mahasiswa POLAR');
+                }
+            );
         } catch (Throwable $exception) {
             report($exception);
-            return back()->withErrors(['otp' => 'Kode baru belum dapat dikirim. Periksa konfigurasi layanan pengiriman.']);
+            return back()->withErrors(['otp' => 'Kode baru belum dapat dikirim. Periksa konfigurasi SMTP aplikasi.']);
         }
 
         DB::table('student_password_otps')
@@ -316,26 +246,21 @@ class StudentAuthController extends Controller
 
         session()->forget('student_otp_verified');
 
-        return back()->with('status', 'Kode verifikasi baru telah dikirim. Periksa kanal pemulihan Anda.');
+        return back()->with('status', 'Kode verifikasi baru telah dikirim ke email kampus Anda.');
     }
 
     public function showResetPassword(): View|RedirectResponse
     {
         $challenge = $this->verifiedChallenge();
         if (! $challenge) {
-            $channel = (string) session('polar_student_otp_channel', 'email');
-            return redirect()->route($this->recoveryRouteForChannel($channel))->withErrors([
-                $channel === 'whatsapp' ? 'phone' : 'email'
-                    => 'Verifikasi OTP diperlukan sebelum membuat kata sandi baru.',
+            return redirect()->route('student.password.request.email')->withErrors([
+                'email' => 'Verifikasi OTP diperlukan sebelum membuat kata sandi baru.',
             ]);
         }
 
         return view('auth.student-reset-password', [
             'passwordUpdated' => false,
-            'channel' => (string) $challenge->channel,
-            'destination' => $challenge->channel === 'email'
-                ? $this->maskEmail((string) $challenge->destination)
-                : $this->maskPhone((string) $challenge->destination),
+            'destination' => $this->maskEmail((string) $challenge->destination),
         ]);
     }
 
@@ -343,10 +268,8 @@ class StudentAuthController extends Controller
     {
         $challenge = $this->verifiedChallenge();
         if (! $challenge) {
-            $channel = (string) session('polar_student_otp_channel', 'email');
-            return redirect()->route($this->recoveryRouteForChannel($channel))->withErrors([
-                $channel === 'whatsapp' ? 'phone' : 'email'
-                    => 'Sesi verifikasi telah berakhir. Silakan ulangi pemulihan akun.',
+            return redirect()->route('student.password.request.email')->withErrors([
+                'email' => 'Sesi verifikasi telah berakhir. Silakan ulangi pemulihan akun.',
             ]);
         }
 
@@ -356,10 +279,7 @@ class StudentAuthController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
         ]);
 
-        $channel = (string) $challenge->channel;
-        $destination = $channel === 'email'
-            ? $this->maskEmail((string) $challenge->destination)
-            : $this->maskPhone((string) $challenge->destination);
+        $destination = $this->maskEmail((string) $challenge->destination);
 
         DB::transaction(function () use ($challenge, $validated): void {
             $updated = DB::table('users')
@@ -385,7 +305,6 @@ class StudentAuthController extends Controller
 
         return view('auth.student-reset-password', [
             'passwordUpdated' => true,
-            'channel' => $channel,
             'destination' => $destination,
         ]);
     }
@@ -427,7 +346,7 @@ class StudentAuthController extends Controller
         return $available;
     }
 
-    private function createOtpChallenge(?int $userId, string $channel, string $destination): array
+    private function createOtpChallenge(?int $userId, string $destination): array
     {
         $this->discardCurrentChallenge();
 
@@ -435,7 +354,7 @@ class StudentAuthController extends Controller
         $code = $this->generateOtp();
         DB::table('student_password_otps')->insert([
             'id_user' => $userId,
-            'channel' => $channel,
+            'channel' => 'email',
             'destination' => $destination,
             'challenge_key' => $key,
             'code_hash' => Hash::make($code),
@@ -449,7 +368,7 @@ class StudentAuthController extends Controller
 
         session([
             'polar_student_otp_challenge' => $key,
-            'polar_student_otp_channel' => $channel,
+            'polar_student_otp_channel' => 'email',
             'student_otp_verified' => false,
         ]);
 
@@ -463,13 +382,17 @@ class StudentAuthController extends Controller
             return null;
         }
 
-        return DB::table('student_password_otps')->where('challenge_key', $key)->first();
+        return DB::table('student_password_otps')
+            ->where('challenge_key', $key)
+            ->where('channel', 'email')
+            ->first();
     }
 
     private function verifiedChallenge(): ?object
     {
         $challenge = $this->currentChallenge();
-        if (! $challenge || ! $challenge->id_user || ! $challenge->verified_at || $challenge->consumed_at
+        if (! $challenge || $challenge->channel !== 'email' || ! $challenge->id_user
+            || ! $challenge->verified_at || $challenge->consumed_at
             || Carbon::parse($challenge->expires_at)->isPast()) {
             return null;
         }
@@ -510,110 +433,6 @@ class StudentAuthController extends Controller
         }
     }
 
-    private function recoveryRouteForChannel(string $channel): string
-    {
-        return $channel === 'whatsapp'
-            ? 'student.password.request.whatsapp'
-            : 'student.password.request.email';
-    }
-
-    private function normalizePhone(string $phone): string
-    {
-        $digits = preg_replace('/\D+/', '', $phone) ?? '';
-        if (str_starts_with($digits, '00')) {
-            $digits = substr($digits, 2);
-        }
-        if (str_starts_with($digits, '0')) {
-            $digits = '62'.substr($digits, 1);
-        } elseif (str_starts_with($digits, '8')) {
-            $digits = '62'.$digits;
-        }
-
-        return $digits;
-    }
-
-    private function findStudentByPhone(string $normalizedPhone): ?object
-    {
-        if (! Schema::hasTable('students') || ! Schema::hasTable('users')) {
-            return null;
-        }
-
-        $studentPhone = Schema::hasColumn('students', 'phone')
-            ? 's.phone as student_phone'
-            : DB::raw('NULL as student_phone');
-
-        $query = DB::table('students as s')
-            ->join('users as u', 'u.id_user', '=', 's.id_user')
-            ->whereRaw('UPPER(u.role) = ?', ['STUDENT'])
-            ->select(['s.id_user', $studentPhone]);
-
-        if (Schema::hasTable('student_profile_details')
-            && Schema::hasColumn('student_profile_details', 'whatsapp_number')) {
-            $query->leftJoin('student_profile_details as spd', 'spd.id_student', '=', 's.id_student')
-                ->addSelect('spd.whatsapp_number');
-        } else {
-            $query->addSelect(DB::raw('NULL as whatsapp_number'));
-        }
-
-        foreach ($query->cursor() as $candidate) {
-            $profilePhone = $this->normalizePhone((string) ($candidate->whatsapp_number ?? ''));
-            $studentNumber = $this->normalizePhone((string) ($candidate->student_phone ?? ''));
-
-            if (($profilePhone !== '' && hash_equals($profilePhone, $normalizedPhone))
-                || ($studentNumber !== '' && hash_equals($studentNumber, $normalizedPhone))) {
-                $candidate->whatsapp_number = $profilePhone ?: $studentNumber;
-                $candidate->student_phone = $studentNumber;
-                return $candidate;
-            }
-        }
-
-        return null;
-    }
-
-    private function sendWhatsappAuthenticationTemplate(string $phone, string $code): void
-    {
-        $token = (string) config('services.whatsapp.token');
-        $phoneNumberId = (string) config('services.whatsapp.phone_number_id');
-        $version = trim((string) config('services.whatsapp.graph_version', 'v27.0'));
-        $template = (string) config('services.whatsapp.student_otp_template', 'polar_student_password_otp');
-        $language = (string) config('services.whatsapp.otp_language', 'id');
-
-        if ($token === '' || $phoneNumberId === '') {
-            throw new RuntimeException('WhatsApp Business API belum dikonfigurasi.');
-        }
-
-        $response = Http::withToken($token)
-            ->acceptJson()
-            ->asJson()
-            ->timeout(15)
-            ->post("https://graph.facebook.com/{$version}/{$phoneNumberId}/messages", [
-                'messaging_product' => 'whatsapp',
-                'recipient_type' => 'individual',
-                'to' => $phone,
-                'type' => 'template',
-                'template' => [
-                    'name' => $template,
-                    'language' => ['code' => $language],
-                    'components' => [
-                        [
-                            'type' => 'body',
-                            'parameters' => [['type' => 'text', 'text' => $code]],
-                        ],
-                        [
-                            'type' => 'button',
-                            'sub_type' => 'url',
-                            'index' => '0',
-                            'parameters' => [['type' => 'text', 'text' => $code]],
-                        ],
-                    ],
-                ],
-            ]);
-
-        if ($response->failed()) {
-            throw new RuntimeException('WhatsApp API menolak pengiriman OTP: '.$response->json('error.message', 'Unknown error'));
-        }
-    }
-
     private function maskEmail(string $email): string
     {
         if (! str_contains($email, '@')) {
@@ -624,13 +443,5 @@ class StudentAuthController extends Controller
         return mb_substr($name, 0, 1).str_repeat('*', max(3, mb_strlen($name) - 1)).'@'.$domain;
     }
 
-    private function maskPhone(string $phone): string
-    {
-        $digits = $this->normalizePhone($phone);
-        if (strlen($digits) < 6) {
-            return 'nomor WhatsApp terdaftar';
-        }
 
-        return '+'.substr($digits, 0, 2).str_repeat('*', max(4, strlen($digits) - 5)).substr($digits, -3);
-    }
 }

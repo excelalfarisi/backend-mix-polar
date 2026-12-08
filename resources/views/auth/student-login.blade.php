@@ -44,11 +44,11 @@
 
             <form method="POST" action="{{ route('login.student.authenticate') }}" class="ps-login-form">
                 @csrf
-                <div class="ps-field-heading"><label for="student-login-email">Email Kampus</label><small>Domain @polinela.ac.id</small></div>
+                <div class="ps-field-heading"><label for="student-login-email">Email Kampus</label><small>@polinela.ac.id atau @student.polinela.ac.id</small></div>
                 <div class="ps-login-input">
                     <span class="ps-field-icon">✉</span>
-                    <input id="student-login-email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@polinela.ac.id" autocomplete="username" maxlength="100" required autofocus>
-                    <span class="ps-domain-chip">@polinela.ac.id</span>
+                    <input id="student-login-email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@student.polinela.ac.id" autocomplete="username" maxlength="100" required autofocus>
+                    <span class="ps-domain-chip">2 DOMAIN</span>
                 </div>
 
                 <div class="ps-field-heading ps-password-heading"><label for="student-login-password">Kata Sandi</label></div>

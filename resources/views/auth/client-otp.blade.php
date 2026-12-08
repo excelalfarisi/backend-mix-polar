@@ -12,36 +12,27 @@
     @include('auth.partials.client-header')
 
     <div class="pa-backbar">
-        <a href="{{ $channel === 'email' ? route('client.password.request.email') : route('client.password.request.whatsapp') }}">← Kembali ke Pemulihan Akun</a>
+        <a href="{{ route('client.password.request.email') }}">← Kembali ke Pemulihan Akun</a>
         <span><i></i> Sistem Keamanan Kredensial v2.4 <b>•</b> ♢ TLS 1.3</span>
     </div>
 
     <main class="pa-auth-main pa-otp-main">
         <section class="pa-auth-copy pa-otp-copy">
-            <span class="pa-pill pa-pill-strong">▣ &nbsp; PORTAL KLIEN &amp; MITRA UMKM • {{ $channel === 'email' ? 'PEMULIHAN EMAIL' : 'WHATSAPP TERVERIFIKASI' }}</span>
-            <h1>{{ $channel === 'email' ? 'Verifikasi Kode OTP Pemulihan' : 'Verifikasi Kode OTP WhatsApp' }}</h1>
+            <span class="pa-pill pa-pill-strong">▣ &nbsp; PORTAL KLIEN &amp; MITRA UMKM • PEMULIHAN EMAIL</span>
+            <h1>Verifikasi Kode OTP Pemulihan</h1>
             <p class="pa-lead">
-                @if ($channel === 'email')
-                    Kode verifikasi 6-digit telah dikirimkan secara aman ke alamat surel terdaftar <strong>{{ $destination }}</strong> untuk memvalidasi kepemilikan akun operasional POLAR Anda.
-                @else
-                    Kode verifikasi 6-digit dikirim melalui WhatsApp Business POLAR ke nomor terdaftar <strong>{{ $destination }}</strong> untuk validasi pemulihan kredensial akun Klien.
-                @endif
+Kode verifikasi enam digit telah dikirimkan ke alamat email terdaftar <strong>{{ $destination }}</strong> untuk memvalidasi kepemilikan akun POLAR Anda.
             </p>
 
-            @if ($channel === 'email')
-                <div class="pa-info-card"><span class="pa-info-icon">◴</span><div><h3>Kode Terenkripsi &amp; Berwaktu</h3><p>OTP otomatis kedaluwarsa dalam 10 menit demi mencegah manipulasi akses sepihak pada portofolio kontrak proyek Polinela Anda.</p></div></div>
-                <div class="pa-info-card"><span class="pa-info-icon">♢</span><div><h3>Perlindungan Escrow &amp; Kontrak Aktif</h3><p>Semua transaksi saldo penjaminan proyek, NDA industri, dan perjanjian kerja magang tetap terisolasi dan terlindungi.</p></div></div>
-            @else
-                <div class="pa-info-card"><span class="pa-info-icon pa-green">▤</span><div><h3>WhatsApp Terverifikasi</h3><p>Pengiriman kode dilakukan melalui WhatsApp Business API resmi POLAR Polinela.</p></div></div>
-                <div class="pa-info-card"><span class="pa-info-icon">ϟ</span><div><h3>Respon Cepat</h3><p>Kode verifikasi dikirim ke nomor WhatsApp PIC yang terdaftar pada akun Klien Anda.</p></div></div>
-            @endif
+            <div class="pa-info-card"><span class="pa-info-icon">◴</span><div><h3>Kode Terenkripsi &amp; Berwaktu</h3><p>OTP otomatis kedaluwarsa dalam 10 menit demi mencegah akses sepihak pada akun POLAR Anda.</p></div></div>
+            <div class="pa-info-card"><span class="pa-info-icon">♢</span><div><h3>Verifikasi Email</h3><p>Masukkan kode yang diterima di email terdaftar untuk melanjutkan pembuatan kata sandi baru.</p></div></div>
             <div class="pa-contact-card"><strong>Direktorat Kemitraan Polinela</strong><p>Layanan bantuan resmi: <a href="mailto:helpdesk-mitra@polinela.ac.id">helpdesk-mitra@polinela.ac.id</a></p></div>
         </section>
 
         <section class="pa-auth-card pa-otp-card">
-            <div class="pa-otp-symbol">{{ $channel === 'email' ? '♙' : '▯' }}<span>♢</span></div>
+            <div class="pa-otp-symbol">♙<span>♢</span></div>
             <h2>Masukkan Kode OTP</h2>
-            <p class="pa-card-intro pa-center">Masukkan 6 digit kode verifikasi yang telah dikirimkan ke {{ $channel === 'email' ? 'email' : 'WhatsApp' }}<br><strong>{{ $destination }}</strong></p>
+            <p class="pa-card-intro pa-center">Masukkan 6 digit kode verifikasi yang telah dikirimkan ke email<br><strong>{{ $destination }}</strong></p>
 
             @if (session('status'))
                 <div class="pa-alert pa-alert-success" role="status">{{ session('status') }}</div>
@@ -76,14 +67,10 @@
                 <span class="pa-success-badge">✓ AKUN TERVERIFIKASI</span>
                 <h2 id="otp-success-title">Akun Telah Diverifikasi!</h2>
                 <p>
-                    @if ($channel === 'email')
-                        Identitas email terdaftar akun Klien telah berhasil divalidasi. Silakan buat kata sandi baru untuk mengamankan akun POLAR Anda.
-                    @else
-                        Identitas nomor WhatsApp penanggung jawab Klien telah berhasil divalidasi. Silakan buat kata sandi baru untuk mengamankan akun POLAR Anda.
-                    @endif
+Identitas email terdaftar akun Klien telah berhasil divalidasi. Silakan buat kata sandi baru untuk mengamankan akun POLAR Anda.
                 </p>
                 <div class="pa-verified-details">
-                    <div><span>{{ $channel === 'email' ? '✉' : '▣' }}</span><small>{{ $channel === 'email' ? 'Email Terdaftar' : 'Nomor WhatsApp' }}</small><strong>{{ $destination }}</strong><em>✓ Terverifikasi</em></div>
+                    <div><span>✉</span><small>Email Terdaftar</small><strong>{{ $destination }}</strong><em>✓ Terverifikasi</em></div>
                     <div><span>▦</span><small>Peran Akun</small><strong>Klien &amp; Mitra Industri Polinela</strong></div>
                 </div>
                 <a class="pa-primary-button" href="{{ route('client.password.reset') }}">Buat Kata Sandi Baru <span>→</span></a>

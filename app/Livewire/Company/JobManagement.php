@@ -16,6 +16,8 @@ class JobManagement extends Component
 
     public string $search = '';
     public string $filter = 'all';
+    public ?int $pendingJobId = null;
+    public string $pendingAction = '';
 
     private ?int $companyId = null;
     private array $companyData = [];
@@ -81,6 +83,150 @@ class JobManagement extends Component
         abort_unless(in_array($filter, ['all', 'active', 'pending', 'revision', 'draft', 'closed'], true), 422);
         $this->filter = $filter;
         $this->resetPage();
+    }
+
+    /** Open the confirmation dialog for an action on a company-owned vacancy. */
+    public function requestJobAction(int $jobId, string $action): void
+    {
+        $this->cancelJobAction();
+        $this->resolveCompany();
+        abort_unless(in_array($action, ['delete', 'deactivate', 'activate'], true), 422, 'Aksi lowongan tidak valid.');
+
+        $job = DB::table('jobs')
+            ->where('id_job', $jobId)
+            ->where('id_company', $this->companyId)
+            ->first(['id_job', 'title', 'status', 'deadline']);
+        abort_unless($job, 404, 'Lowongan tidak ditemukan pada akun perusahaan ini.');
+
+        if ($action === 'delete' && Schema::hasTable('job_applications')) {
+            $hasApplications = DB::table('job_applications')->where('id_job', $jobId)->exists();
+            if ($hasApplications) {
+                session()->flash('company-error', 'Lowongan tidak dapat dihapus karena sudah memiliki riwayat lamaran. Nonaktifkan lowongan untuk menghentikan lamaran baru tanpa menghilangkan riwayat seleksi.');
+                return;
+            }
+        }
+
+        if ($action === 'activate') {
+            abort_unless(strtoupper((string) $job->status) === 'CLOSED', 409, 'Hanya lowongan nonaktif yang dapat diajukan untuk diaktifkan kembali.');
+            abort_if($job->deadline && Carbon::parse($job->deadline)->lt(Carbon::today()), 409, 'Tenggat lowongan sudah lewat. Perbarui informasi lowongan terlebih dahulu sebelum mengajukan aktivasi.');
+        }
+
+        if ($action === 'deactivate') {
+            abort_if(in_array(strtoupper((string) $job->status), ['CLOSED', 'ARCHIVED', 'COMPLETED'], true), 409, 'Lowongan ini sudah nonaktif atau selesai.');
+        }
+
+        $this->pendingJobId = $jobId;
+        $this->pendingAction = $action;
+    }
+
+    public function cancelJobAction(): void
+    {
+        $this->pendingJobId = null;
+        $this->pendingAction = '';
+    }
+
+    /** Execute the confirmed action after re-checking company ownership in the transaction. */
+    public function confirmJobAction(): void
+    {
+        $this->resolveCompany();
+        $jobId = $this->pendingJobId;
+        $action = $this->pendingAction;
+        abort_unless($jobId && in_array($action, ['delete', 'deactivate', 'activate'], true), 422, 'Aksi lowongan tidak ditemukan.');
+
+        $result = DB::transaction(function () use ($jobId, $action): array {
+            $job = DB::table('jobs')
+                ->where('id_job', $jobId)
+                ->where('id_company', $this->companyId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($job, 404, 'Lowongan tidak ditemukan pada akun perusahaan ini.');
+
+            $status = strtoupper((string) ($job->status ?? ''));
+            if ($action === 'delete') {
+                $hasApplications = Schema::hasTable('job_applications')
+                    && DB::table('job_applications')->where('id_job', $jobId)->exists();
+                if ($hasApplications) {
+                    return [
+                        'ok' => false,
+                        'message' => 'Lowongan tidak dapat dihapus karena sudah memiliki riwayat lamaran. Gunakan fitur Nonaktifkan agar riwayat kandidat tetap aman.',
+                    ];
+                }
+
+                // The current schema cascades job_details, job_skills, and bookmarks.
+                // Hard deletion is deliberately blocked once an application exists.
+                DB::table('jobs')->where('id_job', $jobId)->where('id_company', $this->companyId)->delete();
+
+                return ['ok' => true, 'message' => 'Lowongan berhasil dihapus.'];
+            }
+
+            if ($action === 'deactivate') {
+                if (in_array($status, ['CLOSED', 'ARCHIVED', 'COMPLETED'], true)) {
+                    return ['ok' => false, 'message' => 'Lowongan ini sudah nonaktif atau selesai.'];
+                }
+
+                $payload = ['status' => 'CLOSED'];
+                if (Schema::hasColumn('jobs', 'updated_at')) $payload['updated_at'] = now();
+                DB::table('jobs')->where('id_job', $jobId)->where('id_company', $this->companyId)->update($payload);
+
+                return ['ok' => true, 'message' => 'Lowongan berhasil dinonaktifkan dan tidak lagi tampil pada daftar lowongan mahasiswa.'];
+            }
+
+            if ($status !== 'CLOSED') {
+                return ['ok' => false, 'message' => 'Status lowongan berubah. Muat ulang halaman sebelum mencoba kembali.'];
+            }
+            if (! empty($job->deadline) && Carbon::parse($job->deadline)->lt(Carbon::today())) {
+                return ['ok' => false, 'message' => 'Tenggat lowongan sudah lewat. Edit informasi lowongan terlebih dahulu sebelum mengajukan aktivasi.'];
+            }
+
+            $jobPayload = ['status' => 'PENDING_VERIFICATION'];
+            if (Schema::hasColumn('jobs', 'updated_at')) $jobPayload['updated_at'] = now();
+            DB::table('jobs')->where('id_job', $jobId)->where('id_company', $this->companyId)->update($jobPayload);
+
+            if (Schema::hasTable('job_details') && DB::table('job_details')->where('id_job', $jobId)->exists()) {
+                $detailPayload = [];
+                if (Schema::hasColumn('job_details', 'baak_review_status')) $detailPayload['baak_review_status'] = 'PENDING';
+                if (Schema::hasColumn('job_details', 'baak_review_submitted_at')) $detailPayload['baak_review_submitted_at'] = now();
+                if (Schema::hasColumn('job_details', 'baak_reviewed_at')) $detailPayload['baak_reviewed_at'] = null;
+                if (Schema::hasColumn('job_details', 'baak_review_note')) $detailPayload['baak_review_note'] = null;
+                if (Schema::hasColumn('job_details', 'updated_at')) $detailPayload['updated_at'] = now();
+                if ($detailPayload !== []) DB::table('job_details')->where('id_job', $jobId)->update($detailPayload);
+            }
+
+            $this->notifyAdminsOfJobSubmission((int) $jobId, (string) $job->title);
+
+            return ['ok' => true, 'message' => 'Pengajuan aktivasi berhasil dikirim. Lowongan akan tampil kembali setelah disetujui Admin POLAR.'];
+        }, 3);
+
+        $this->cancelJobAction();
+        if ($result['ok']) {
+            session()->flash('company-notice', $result['message']);
+        } else {
+            session()->flash('company-error', $result['message']);
+        }
+        $this->resetPage();
+    }
+
+    private function notifyAdminsOfJobSubmission(int $jobId, string $title): void
+    {
+        if (! Schema::hasTable('notifications') || ! Schema::hasTable('users')) return;
+
+        $adminIds = DB::table('users')->where('role', 'ADMIN')->pluck('id_user')->all();
+        if ($adminIds === []) return;
+        $columns = Schema::getColumnListing('notifications');
+        $rowTemplate = [
+            'title' => 'Lowongan diaktifkan kembali dan menunggu verifikasi',
+            'message' => 'Perusahaan mengajukan aktivasi kembali lowongan: '.$title.'. Periksa lowongan sebelum menyetujui publikasi.',
+            'type' => 'JOB_VERIFICATION_PENDING',
+            'is_read' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        if (in_array('action_url', $columns, true)) $rowTemplate['action_url'] = route('admin.job-verification', [], false);
+
+        foreach ($adminIds as $adminId) {
+            $row = ['id_user' => (int) $adminId] + $rowTemplate;
+            DB::table('notifications')->insert(array_intersect_key($row, array_flip($columns)));
+        }
     }
 
     public function render()
