@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AdminController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Chat\ChatController;
+use App\Http\Controllers\Api\V1\Report\ReportController;
 use App\Http\Controllers\Api\V1\Client\ClientController;
 use App\Http\Controllers\Api\V1\Company\CompanyController;
 use App\Http\Controllers\Api\V1\Marketplace\MarketplaceController;
@@ -51,6 +52,11 @@ Route::prefix('v1')->group(function (): void {
             Route::post('conversations/{conversation}/read', [ChatController::class, 'markRead'])->whereNumber('conversation');
             Route::get('unread-count', [ChatController::class, 'unreadCount']);
         });
+
+        Route::get('me/reports', [ReportController::class, 'mine']);
+        Route::post('reports', [ReportController::class, 'store']);
+        Route::get('reports/{id}', [ReportController::class, 'show'])->whereNumber('id');
+        Route::patch('reports/{id}/cancel', [ReportController::class, 'cancel'])->whereNumber('id');
 
         Route::get('marketplace/services', [MarketplaceController::class, 'services']);
         Route::get('marketplace/services/{service}', [MarketplaceController::class, 'service'])->whereNumber('service');
