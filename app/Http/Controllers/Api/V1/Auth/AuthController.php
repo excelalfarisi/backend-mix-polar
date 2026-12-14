@@ -109,13 +109,14 @@ class AuthController extends Controller
                 ], 'id_company');
 
                 if (Schema::hasTable('company_verifications')) {
-                    DB::table('company_verifications')->insert([
+                    $cvCols = Schema::getColumnListing('company_verifications');
+                    DB::table('company_verifications')->insert(array_intersect_key([
                         'id_company' => $companyId,
                         'verification_status' => 'PENDING',
                         'verified_at' => null,
                         'created_at' => $now,
                         'updated_at' => $now,
-                    ]);
+                    ], array_flip($cvCols)));
                 }
             }
 
