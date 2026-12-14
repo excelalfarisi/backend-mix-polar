@@ -1,0 +1,107 @@
+<?php
+
+use App\Http\Controllers\Api\V1\Admin\AdminController;
+use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Chat\ChatController;
+use App\Http\Controllers\Api\V1\Client\ClientController;
+use App\Http\Controllers\Api\V1\Company\CompanyController;
+use App\Http\Controllers\Api\V1\Marketplace\MarketplaceController;
+use App\Http\Controllers\Api\V1\Shared\NotificationController;
+use App\Http\Controllers\Api\V1\Shared\ProfileController;
+use App\Http\Controllers\Api\V1\Student\StudentController;
+use App\Http\Controllers\MidtransWebhookController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function (): void {
+    Route::prefix('auth')->middleware('throttle:10,1')->group(function (): void {
+        Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+        Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
+        Route::post('resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:5,1');
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+        Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+        Route::post('resend-reset-otp', [AuthController::class, 'resendResetOtp'])->middleware('throttle:5,1');
+        Route::post('verify-reset-otp', [AuthController::class, 'verifyResetOtp'])->middleware('throttle:10,1');
+        Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+    });
+
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::prefix('auth')->group(function (): void {
+            Route::post('logout', [AuthController::class, 'logout']);
+            Route::post('logout-all', [AuthController::class, 'logoutAll']);
+            Route::get('me', [AuthController::class, 'me']);
+            Route::post('refresh-profile', [AuthController::class, 'refreshProfile']);
+        });
+
+        Route::prefix('profile')->group(function (): void {
+            Route::patch('/', [ProfileController::class, 'update']);
+            Route::put('password', [ProfileController::class, 'updatePassword']);
+            Route::post('avatar', [ProfileController::class, 'uploadAvatar']);
+        });
+
+        Route::get('notifications', [NotificationController::class, 'index']);
+        Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->whereNumber('notification');
+        Route::post('notifications/read-all', [NotificationController::class, 'markAllRead']);
+
+        Route::prefix('chat')->group(function (): void {
+            Route::get('conversations', [ChatController::class, 'index']);
+            Route::get('conversations/{conversation}/messages', [ChatController::class, 'messages'])->whereNumber('conversation');
+            Route::post('conversations/{conversation}/messages', [ChatController::class, 'send'])->whereNumber('conversation');
+            Route::get('unread-count', [ChatController::class, 'unreadCount']);
+        });
+
+        Route::get('marketplace/services', [MarketplaceController::class, 'services']);
+        Route::get('marketplace/services/{service}', [MarketplaceController::class, 'service'])->whereNumber('service');
+        Route::get('marketplace/orders', [MarketplaceController::class, 'myOrders']);
+        Route::get('marketplace/orders/{order}', [MarketplaceController::class, 'order'])->whereNumber('order');
+        Route::get('marketplace/orders/{order}/payment-status', [MarketplaceController::class, 'paymentStatus'])->whereNumber('order');
+
+        Route::middleware('polar.api.role:STUDENT')->prefix('student')->group(function (): void {
+            Route::get('dashboard', [StudentController::class, 'dashboard']);
+            Route::get('profile', [StudentController::class, 'profile']);
+            Route::patch('profile', [StudentController::class, 'updateProfile']);
+            Route::get('jobs', [StudentController::class, 'jobs']);
+            Route::get('jobs/{job}', [StudentController::class, 'jobDetail'])->whereNumber('job');
+            Route::post('jobs/{job}/apply', [StudentController::class, 'applyJob'])->whereNumber('job');
+            Route::get('applications', [StudentController::class, 'applications']);
+            Route::get('portfolios', [StudentController::class, 'portfolios']);
+            Route::get('orders', [StudentController::class, 'orders']);
+            Route::post('cv', [StudentController::class, 'uploadCv']);
+            Route::post('marketplace/orders', [MarketplaceController::class, 'createOrder']);
+            Route::post('marketplace/orders/{order}/checkout', [MarketplaceController::class, 'checkout'])->whereNumber('order');
+        });
+
+        Route::middleware('polar.api.role:CLIENT')->prefix('client')->group(function (): void {
+            Route::get('dashboard', [ClientController::class, 'dashboard']);
+            Route::get('profile', [ClientController::class, 'profile']);
+            Route::patch('profile', [ClientController::class, 'updateProfile']);
+            Route::get('orders', [ClientController::class, 'orders']);
+            Route::post('marketplace/orders', [MarketplaceController::class, 'createOrder']);
+            Route::post('marketplace/orders/{order}/checkout', [MarketplaceController::class, 'checkout'])->whereNumber('order');
+        });
+
+        Route::middleware('polar.api.role:COMPANY')->prefix('company')->group(function (): void {
+            Route::get('dashboard', [CompanyController::class, 'dashboard']);
+            Route::get('profile', [CompanyController::class, 'profile']);
+            Route::patch('profile', [CompanyController::class, 'updateProfile']);
+            Route::get('jobs', [CompanyController::class, 'jobs']);
+            Route::post('jobs', [CompanyController::class, 'createJob']);
+            Route::get('jobs/{job}', [CompanyController::class, 'jobDetail'])->whereNumber('job');
+            Route::put('jobs/{job}', [CompanyController::class, 'updateJob'])->whereNumber('job');
+            Route::patch('jobs/{job}/status', [CompanyController::class, 'updateJobStatus'])->whereNumber('job');
+            Route::get('jobs/{job}/applications', [CompanyController::class, 'jobApplications'])->whereNumber('job');
+            Route::patch('applications/{application}/status', [CompanyController::class, 'updateApplicationStatus'])->whereNumber('application');
+            Route::get('talents', [CompanyController::class, 'talents']);
+            Route::post('marketplace/orders', [MarketplaceController::class, 'createOrder']);
+            Route::post('marketplace/orders/{order}/checkout', [MarketplaceController::class, 'checkout'])->whereNumber('order');
+        });
+
+        Route::middleware('polar.api.role:ADMIN')->prefix('admin')->group(function (): void {
+            Route::get('dashboard', [AdminController::class, 'dashboard']);
+            Route::get('users', [AdminController::class, 'users']);
+            Route::patch('users/{user}/account-status', [AdminController::class, 'updateAccountStatus'])->whereNumber('user');
+        });
+    });
+
+    Route::post('payments/midtrans/notification', [MidtransWebhookController::class, 'handle']);
+});
