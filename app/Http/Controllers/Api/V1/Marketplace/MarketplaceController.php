@@ -213,6 +213,131 @@ class MarketplaceController extends Controller
         ], 'Status pembayaran');
     }
 
+    public function approveOrder(Request $request, int $order): JsonResponse
+    {
+        $row = $this->ownedOrder($request, $order);
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan pada akun ini.', 'errors' => (object) []], 404);
+        }
+
+        DB::table('student_freelance_marketplace_orders')
+            ->where('id_marketplace_order', $order)
+            ->update([
+                'status' => 'COMPLETED',
+                'buyer_approved_at' => now(),
+                'completed_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        $updated = DB::table('student_freelance_marketplace_orders')->where('id_marketplace_order', $order)->first();
+
+        return $this->success($updated, 'Pesanan disetujui dan dana dirilis.');
+    }
+
+    public function revisionOrder(Request $request, int $order): JsonResponse
+    {
+        $row = $this->ownedOrder($request, $order);
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan pada akun ini.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'note' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+
+        DB::table('student_freelance_marketplace_orders')
+            ->where('id_marketplace_order', $order)
+            ->update([
+                'status' => 'REVISION',
+                'revision_message' => trim($validated['note']),
+                'revision_count_used' => (int) ($row->revision_count_used ?? 0) + 1,
+                'updated_at' => now(),
+            ]);
+
+        $updated = DB::table('student_freelance_marketplace_orders')->where('id_marketplace_order', $order)->first();
+
+        return $this->success($updated, 'Permintaan revisi berhasil dikirim.');
+    }
+
+    public function cancelOrder(Request $request, int $order): JsonResponse
+    {
+        $row = $this->ownedOrder($request, $order);
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan pada akun ini.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        DB::table('student_freelance_marketplace_orders')
+            ->where('id_marketplace_order', $order)
+            ->update([
+                'status' => 'CANCELLED',
+                'decline_reason' => $validated['reason'] ?? 'Dibatalkan oleh pengguna',
+                'declined_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        return $this->success(null, 'Pesanan berhasil dibatalkan.');
+    }
+
+    public function reviewOrder(Request $request, int $order): JsonResponse
+    {
+        $row = $this->ownedOrder($request, $order);
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan pada akun ini.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $buyer = $this->resolveBuyer($request);
+        $user = $request->user();
+
+        DB::table('student_freelance_marketplace_reviews')->updateOrInsert(
+            ['marketplace_order_id' => $order],
+            [
+                'seller_student_id' => (string) $row->seller_student_id,
+                'buyer_type' => strtoupper((string) $user->role),
+                'buyer_reference_id' => (string) $buyer['id'],
+                'reviewer_user_id' => (int) $user->id_user,
+                'rating' => (int) $validated['rating'],
+                'comment' => $validated['comment'] ?? null,
+                'is_visible' => 1,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
+
+        $review = DB::table('student_freelance_marketplace_reviews')->where('marketplace_order_id', $order)->first();
+
+        return $this->success($review, 'Ulasan berhasil disimpan.', 201);
+    }
+
+    public function transactions(Request $request): JsonResponse
+    {
+        $buyer = $this->resolveBuyer($request);
+        $role = strtoupper((string) $request->user()->role);
+
+        $query = DB::table('student_freelance_marketplace_payments as p')
+            ->join('student_freelance_marketplace_orders as o', 'o.id_marketplace_order', '=', 'p.marketplace_order_id')
+            ->select('p.*', 'o.order_code', 'o.service_title', 'o.seller_student_id')
+            ->orderByDesc('p.created_at');
+
+        if ($role === 'CLIENT') {
+            $query->where('o.buyer_type', 'CLIENT')->where('o.buyer_client_id', (int) $buyer['id']);
+        } elseif ($role === 'COMPANY') {
+            $query->where('o.buyer_type', 'COMPANY')->where('o.buyer_company_id', (int) $buyer['id']);
+        } else {
+            $query->where('o.seller_student_id', (string) $buyer['id']);
+        }
+
+        return $this->success($query->get(), 'Riwayat transaksi marketplace');
+    }
+
     private function ownedOrder(Request $request, int $order): ?object
     {
         $buyer = $this->resolveBuyer($request);

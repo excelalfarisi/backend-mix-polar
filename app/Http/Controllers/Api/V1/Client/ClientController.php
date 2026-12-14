@@ -75,6 +75,17 @@ class ClientController extends Controller
         return $this->collection($paginator, 'Pesanan klien');
     }
 
+    public function talents(Request $request): JsonResponse
+    {
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+        $query = DB::table('students')->orderByDesc('id_student');
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where('name', 'like', '%'.$search.'%');
+        }
+
+        return $this->collection($query->paginate($perPage)->withQueryString(), 'Daftar talenta mahasiswa');
+    }
+
     private function client(Request $request): ?object
     {
         return DB::table('clients')->where('id_user', $request->user()->id_user)->first();

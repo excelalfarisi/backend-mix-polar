@@ -55,6 +55,11 @@ Route::prefix('v1')->group(function (): void {
         Route::get('marketplace/orders', [MarketplaceController::class, 'myOrders']);
         Route::get('marketplace/orders/{order}', [MarketplaceController::class, 'order'])->whereNumber('order');
         Route::get('marketplace/orders/{order}/payment-status', [MarketplaceController::class, 'paymentStatus'])->whereNumber('order');
+        Route::post('marketplace/orders/{order}/approve', [MarketplaceController::class, 'approveOrder'])->whereNumber('order');
+        Route::post('marketplace/orders/{order}/revision', [MarketplaceController::class, 'revisionOrder'])->whereNumber('order');
+        Route::post('marketplace/orders/{order}/cancel', [MarketplaceController::class, 'cancelOrder'])->whereNumber('order');
+        Route::post('marketplace/orders/{order}/review', [MarketplaceController::class, 'reviewOrder'])->whereNumber('order');
+        Route::get('marketplace/transactions', [MarketplaceController::class, 'transactions']);
 
         Route::middleware('polar.api.role:STUDENT')->prefix('student')->group(function (): void {
             Route::get('dashboard', [StudentController::class, 'dashboard']);
@@ -75,6 +80,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('dashboard', [ClientController::class, 'dashboard']);
             Route::get('profile', [ClientController::class, 'profile']);
             Route::patch('profile', [ClientController::class, 'updateProfile']);
+            Route::get('talents', [ClientController::class, 'talents']);
             Route::get('orders', [ClientController::class, 'orders']);
             Route::post('marketplace/orders', [MarketplaceController::class, 'createOrder']);
             Route::post('marketplace/orders/{order}/checkout', [MarketplaceController::class, 'checkout'])->whereNumber('order');
