@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
@@ -196,6 +198,98 @@ class StudentController extends Controller
             ->get();
 
         return $this->success($rows, 'Portofolio mahasiswa');
+    }
+
+    public function showApplication(Request $request, int $application): JsonResponse
+    {
+        $student = $this->student($request);
+        if (! $student) {
+            return response()->json(['success' => false, 'message' => 'Profil mahasiswa tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        $row = DB::table('job_applications as ja')
+            ->join('jobs as j', 'j.id_job', '=', 'ja.id_job')
+            ->join('companies as c', 'c.id_company', '=', 'j.id_company')
+            ->where('ja.id_application', $application)
+            ->where('ja.id_student', $student->id_student)
+            ->first(['ja.*', 'j.title as job_title', 'j.location', 'j.job_type', 'c.company_name']);
+
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Lamaran tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        return $this->success($row, 'Detail lamaran');
+    }
+
+    public function createPortfolio(Request $request): JsonResponse
+    {
+        $student = $this->student($request);
+        if (! $student || ! Schema::hasTable('student_portfolios')) {
+            return response()->json(['success' => false, 'message' => 'Tabel portofolio belum tersedia.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'summary' => ['nullable', 'string', 'max:3000'],
+            'tech_stack' => ['nullable', 'string', 'max:500'],
+            'project_url' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $cols = Schema::getColumnListing('student_portfolios');
+        $id = (int) DB::table('student_portfolios')->insertGetId(array_intersect_key([
+            'id_student' => $student->id_student,
+            'title' => trim($validated['title']),
+            'category' => $validated['category'] ?? 'Web & Mobile',
+            'summary' => $validated['summary'] ?? '',
+            'tech_stack' => $validated['tech_stack'] ?? '',
+            'project_url' => $validated['project_url'] ?? null,
+            'publication_status' => 'PUBLISHED',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], array_flip($cols)));
+
+        return $this->success(DB::table('student_portfolios')->where('id_portfolio', $id)->first(), 'Portofolio ditambahkan', 201);
+    }
+
+    public function offers(Request $request): JsonResponse
+    {
+        $student = $this->student($request);
+        if (! $student || ! Schema::hasTable('company_job_offers')) {
+            return $this->success([], 'Daftar penawaran kerja');
+        }
+
+        $items = DB::table('company_job_offers as o')
+            ->join('companies as c', 'c.id_company', '=', 'o.id_company')
+            ->where('o.id_student', $student->id_student)
+            ->orderByDesc('o.created_at')
+            ->get(['o.*', 'c.company_name', 'c.id_user as company_user_id']);
+
+        return $this->success($items, 'Daftar penawaran kerja');
+    }
+
+    public function respondOffer(Request $request, int $offer): JsonResponse
+    {
+        $student = $this->student($request);
+        if (! $student || ! Schema::hasTable('company_job_offers')) {
+            return response()->json(['success' => false, 'message' => 'Penawaran tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in(['ACCEPTED', 'DECLINED', 'REJECTED'])],
+        ]);
+        $status = strtoupper($validated['status']) === 'REJECTED' ? 'DECLINED' : strtoupper($validated['status']);
+
+        $updated = DB::table('company_job_offers')
+            ->where('id_offer', $offer)
+            ->where('id_student', $student->id_student)
+            ->update(['status' => $status, 'updated_at' => now()]);
+
+        if (! $updated) {
+            return response()->json(['success' => false, 'message' => 'Penawaran tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        return $this->success(['status' => $status], 'Respons penawaran disimpan');
     }
 
     private function student(Request $request): ?object

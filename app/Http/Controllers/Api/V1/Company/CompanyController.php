@@ -7,6 +7,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CompanyController extends Controller
 {
@@ -208,8 +211,9 @@ class CompanyController extends Controller
 
         $rows = DB::table('job_applications as a')
             ->join('students as s', 's.id_student', '=', 'a.id_student')
+            ->leftJoin('users as u', 'u.id_user', '=', 's.id_user')
             ->where('a.id_job', $job)
-            ->select('a.*', 's.name as student_name', 's.student_number', 's.major as study_program', 's.cv_url as student_cv_url')
+            ->select('a.*', 's.id_user as student_user_id', 's.name as student_name', 'u.full_name', 'u.email', 's.phone', 's.student_number', 's.major as study_program', 's.cv_url as student_cv_url')
             ->orderByDesc('a.applied_at')
             ->get();
 
@@ -248,12 +252,193 @@ class CompanyController extends Controller
     public function talents(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
-        $query = DB::table('students')->orderByDesc('id_student');
+        $query = DB::table('students as s')
+            ->join('users as u', 'u.id_user', '=', 's.id_user')
+            ->select('s.*', 'u.full_name', 'u.email')
+            ->orderByDesc('s.id_student');
         if ($search = trim((string) $request->query('search', ''))) {
-            $query->where('name', 'like', '%'.$search.'%');
+            $query->where(fn ($q) => $q->where('s.name', 'like', '%'.$search.'%')->orWhere('u.full_name', 'like', '%'.$search.'%'));
         }
 
         return $this->collection($query->paginate($perPage)->withQueryString(), 'Daftar talenta mahasiswa');
+    }
+
+    public function jobCategories(): JsonResponse
+    {
+        if (! Schema::hasTable('job_categories')) {
+            return $this->success([], 'Kategori lowongan');
+        }
+
+        return $this->success(DB::table('job_categories')->orderBy('name')->get(['id_job_category', 'name']), 'Kategori lowongan');
+    }
+
+    public function deleteJob(Request $request, int $job): JsonResponse
+    {
+        $company = $this->company($request);
+        if (! $company) {
+            return response()->json(['success' => false, 'message' => 'Profil perusahaan tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        $existing = DB::table('jobs')->where('id_job', $job)->where('id_company', $company->id_company)->first();
+        if (! $existing) {
+            return response()->json(['success' => false, 'message' => 'Lowongan tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        if (Schema::hasTable('job_applications') && DB::table('job_applications')->where('id_job', $job)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Lowongan tidak dapat dihapus karena sudah memiliki riwayat lamaran. Nonaktifkan lowongan untuk menghentikan lamaran baru.',
+                'errors' => (object) [],
+            ], 409);
+        }
+
+        DB::table('jobs')->where('id_job', $job)->where('id_company', $company->id_company)->delete();
+
+        return $this->success(null, 'Lowongan berhasil dihapus.');
+    }
+
+    public function showApplication(Request $request, int $application): JsonResponse
+    {
+        $company = $this->company($request);
+        if (! $company) {
+            return response()->json(['success' => false, 'message' => 'Profil perusahaan tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        $row = DB::table('job_applications as a')
+            ->join('jobs as j', 'j.id_job', '=', 'a.id_job')
+            ->join('students as s', 's.id_student', '=', 'a.id_student')
+            ->leftJoin('users as u', 'u.id_user', '=', 's.id_user')
+            ->where('a.id_application', $application)
+            ->where('j.id_company', $company->id_company)
+            ->select('a.*', 'j.title as job_title', 's.id_user as student_user_id', 's.name as student_name', 'u.full_name', 'u.email', 's.phone', 's.student_number', 's.major as study_program', 's.cv_url as student_cv_url')
+            ->first();
+
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Lamaran tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        return $this->success($row, 'Detail pelamar');
+    }
+
+    public function showTalent(Request $request, string $student): JsonResponse
+    {
+        $row = DB::table('students as s')
+            ->join('users as u', 'u.id_user', '=', 's.id_user')
+            ->where('s.id_student', $student)
+            ->first(['s.*', 'u.full_name', 'u.email']);
+
+        if (! $row) {
+            return response()->json(['success' => false, 'message' => 'Talenta tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        return $this->success($row, 'Detail talenta mahasiswa');
+    }
+
+    public function toggleSaveTalent(Request $request, string $student): JsonResponse
+    {
+        $company = $this->company($request);
+        if (! $company || ! Schema::hasTable('company_saved_talents')) {
+            return response()->json(['success' => false, 'message' => 'Fitur simpan talenta belum tersedia.', 'errors' => (object) []], 404);
+        }
+
+        $query = DB::table('company_saved_talents')->where('id_company', $company->id_company)->where('id_student', $student);
+        if ($query->exists()) {
+            $query->delete();
+            return $this->success(['is_saved' => false], 'Kandidat dihapus dari daftar tersimpan.');
+        }
+
+        DB::table('company_saved_talents')->insert([
+            'id_company' => $company->id_company,
+            'id_student' => $student,
+            'created_at' => now(),
+        ]);
+
+        return $this->success(['is_saved' => true], 'Kandidat berhasil disimpan.');
+    }
+
+    public function sendTalentOffer(Request $request, string $student): JsonResponse
+    {
+        $company = $this->company($request);
+        if (! $company || ! Schema::hasTable('company_job_offers')) {
+            return response()->json(['success' => false, 'message' => 'Tabel penawaran kerja belum tersedia.', 'errors' => (object) []], 404);
+        }
+
+        $studentRow = DB::table('students')->where('id_student', $student)->first();
+        if (! $studentRow) {
+            return response()->json(['success' => false, 'message' => 'Mahasiswa tidak ditemukan.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'id_job' => ['nullable', 'integer'],
+            'title' => ['required', 'string', 'max:180'],
+            'employment_type' => ['nullable', 'string', Rule::in(['PERMANENT', 'CONTRACT'])],
+            'work_model' => ['nullable', 'string', Rule::in(['HYBRID', 'ONSITE', 'REMOTE'])],
+            'placement_address' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $code = 'POLAR-OFR-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+        $columns = Schema::getColumnListing('company_job_offers');
+        $offerId = (int) DB::table('company_job_offers')->insertGetId(array_intersect_key([
+            'offer_code' => $code,
+            'id_company' => $company->id_company,
+            'id_job' => $validated['id_job'] ?? null,
+            'id_student' => $studentRow->id_student,
+            'position_title' => trim($validated['title']),
+            'employment_type' => $validated['employment_type'] ?? 'PERMANENT',
+            'work_mode' => $validated['work_model'] ?? 'HYBRID',
+            'work_model' => $validated['work_model'] ?? 'HYBRID',
+            'work_location' => $validated['placement_address'] ?? $company->address ?? 'Bandar Lampung',
+            'description' => $validated['description'] ?? '',
+            'status' => 'SENT',
+            'sent_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], array_flip($columns)));
+
+        return $this->success(['id_offer' => $offerId, 'offer_code' => $code], 'Penawaran kerja berhasil dikirim', 201);
+    }
+
+    public function uploadDocument(Request $request): JsonResponse
+    {
+        $company = $this->company($request);
+        if (! $company || ! Schema::hasTable('company_legal_documents')) {
+            return response()->json(['success' => false, 'message' => 'Tabel dokumen legalitas belum tersedia.', 'errors' => (object) []], 404);
+        }
+
+        $validated = $request->validate([
+            'document_type' => ['required', 'string', 'max:120'],
+            'document_pdf' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+        ]);
+
+        $companyId = (int) $company->id_company;
+        $documentType = $validated['document_type'];
+        $filename = Str::slug($documentType).'-'.now()->format('YmdHis').'-'.Str::lower(Str::random(8)).'.pdf';
+        $newPath = $request->file('document_pdf')->storeAs('company-legal-documents/'.$companyId, $filename, 'local');
+
+        $existing = DB::table('company_legal_documents')
+            ->where('id_company', $companyId)
+            ->where('document_type', $documentType)
+            ->first(['id_company_document']);
+
+        if ($existing) {
+            DB::table('company_legal_documents')->where('id_company_document', $existing->id_company_document)->update([
+                'verification_status' => 'PUBLISHED',
+                'document_url' => $newPath,
+                'updated_at' => now(),
+            ]);
+        } else {
+            DB::table('company_legal_documents')->insert([
+                'id_company' => $companyId,
+                'document_type' => $documentType,
+                'verification_status' => 'PUBLISHED',
+                'document_url' => $newPath,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return $this->success(['document_type' => $documentType, 'document_url' => $newPath], 'Dokumen legalitas berhasil diunggah', 201);
     }
 
     private function company(Request $request): ?object

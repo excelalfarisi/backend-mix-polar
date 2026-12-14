@@ -45,8 +45,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::prefix('chat')->group(function (): void {
             Route::get('conversations', [ChatController::class, 'index']);
+            Route::post('conversations', [ChatController::class, 'start']);
             Route::get('conversations/{conversation}/messages', [ChatController::class, 'messages'])->whereNumber('conversation');
             Route::post('conversations/{conversation}/messages', [ChatController::class, 'send'])->whereNumber('conversation');
+            Route::post('conversations/{conversation}/read', [ChatController::class, 'markRead'])->whereNumber('conversation');
             Route::get('unread-count', [ChatController::class, 'unreadCount']);
         });
 
@@ -69,7 +71,11 @@ Route::prefix('v1')->group(function (): void {
             Route::get('jobs/{job}', [StudentController::class, 'jobDetail'])->whereNumber('job');
             Route::post('jobs/{job}/apply', [StudentController::class, 'applyJob'])->whereNumber('job');
             Route::get('applications', [StudentController::class, 'applications']);
+            Route::get('applications/{application}', [StudentController::class, 'showApplication'])->whereNumber('application');
             Route::get('portfolios', [StudentController::class, 'portfolios']);
+            Route::post('portfolios', [StudentController::class, 'createPortfolio']);
+            Route::get('offers', [StudentController::class, 'offers']);
+            Route::post('offers/{offer}/respond', [StudentController::class, 'respondOffer'])->whereNumber('offer');
             Route::get('orders', [StudentController::class, 'orders']);
             Route::post('cv', [StudentController::class, 'uploadCv']);
             Route::post('marketplace/orders', [MarketplaceController::class, 'createOrder']);
@@ -90,14 +96,21 @@ Route::prefix('v1')->group(function (): void {
             Route::get('dashboard', [CompanyController::class, 'dashboard']);
             Route::get('profile', [CompanyController::class, 'profile']);
             Route::patch('profile', [CompanyController::class, 'updateProfile']);
+            Route::post('documents', [CompanyController::class, 'uploadDocument']);
+            Route::get('job-categories', [CompanyController::class, 'jobCategories']);
             Route::get('jobs', [CompanyController::class, 'jobs']);
             Route::post('jobs', [CompanyController::class, 'createJob']);
             Route::get('jobs/{job}', [CompanyController::class, 'jobDetail'])->whereNumber('job');
             Route::put('jobs/{job}', [CompanyController::class, 'updateJob'])->whereNumber('job');
             Route::patch('jobs/{job}/status', [CompanyController::class, 'updateJobStatus'])->whereNumber('job');
+            Route::delete('jobs/{job}', [CompanyController::class, 'deleteJob'])->whereNumber('job');
             Route::get('jobs/{job}/applications', [CompanyController::class, 'jobApplications'])->whereNumber('job');
+            Route::get('applications/{application}', [CompanyController::class, 'showApplication'])->whereNumber('application');
             Route::patch('applications/{application}/status', [CompanyController::class, 'updateApplicationStatus'])->whereNumber('application');
             Route::get('talents', [CompanyController::class, 'talents']);
+            Route::get('talents/{student}', [CompanyController::class, 'showTalent']);
+            Route::post('talents/{student}/toggle-save', [CompanyController::class, 'toggleSaveTalent']);
+            Route::post('talents/{student}/offer', [CompanyController::class, 'sendTalentOffer']);
             Route::post('marketplace/orders', [MarketplaceController::class, 'createOrder']);
             Route::post('marketplace/orders/{order}/checkout', [MarketplaceController::class, 'checkout'])->whereNumber('order');
         });
